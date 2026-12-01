@@ -228,7 +228,7 @@ importers:
   packages/utils-effect:
     dependencies:
       '@utakatakyosui/btsu':
-        specifier: workspace:^0.1.0
+        specifier: workspace:^0.1.2
         version: link:../btsu
     devDependencies:
       '@utakatakyosui/huku':

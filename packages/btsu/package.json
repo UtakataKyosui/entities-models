@@ -1,6 +1,6 @@
 {
   "name": "@utakatakyosui/btsu",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Entity types, Zod schemas, factories, and domain logic for an item management app",
   "keywords": [
     "inventory",

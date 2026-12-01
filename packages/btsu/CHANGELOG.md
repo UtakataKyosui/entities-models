@@ -1,5 +1,11 @@
 # @utakatakyosui/btsu
 
+## 0.1.2
+
+### Patch Changes
+
+- 5c32bd8: Document the exported entity schemas and how to use them with existing OpenAPI definitions and Drizzle tables in the README and public API documentation.
+
 ## 0.1.1
 
 ### Patch Changes
