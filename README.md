@@ -223,6 +223,17 @@ pnpm check:package # publint + attw（先に pnpm build が必要）
 
 `core` のテストと型チェックは、ビルド済みの `models`（`packages/models/dist`）を参照します。そのため先に `pnpm build` を実行してください。
 
+### GitHub Actions の固定
+
+ワークフローが使う action は、[`gh actions-lock`](https://github.com/github/gh-actions-lock) でコミット SHA に固定し、`.github/workflows/actions.lock` に記録しています。PR と `main` への push では Actions Lock ワークフローが lockfile を検証します。
+
+ワークフローを追加したり `uses:` を変更したりしたら、lockfile を更新してコミットしてください。
+
+```sh
+gh extension install github/gh-actions-lock   # 初回のみ
+gh actions-lock
+```
+
 ## リリース
 
 バージョン管理と npm への公開は [Changesets](https://changesets.dev) と GitHub Actions（`.github/workflows/publish.yml`）で行います。2 つのパッケージは同じバージョンで揃えてリリースします。
