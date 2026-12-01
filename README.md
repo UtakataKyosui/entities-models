@@ -31,13 +31,13 @@ pnpm add @utakatakyosui/btsu @utakatakyosui/btsu-effect 'effect@^4.1.7'
 
 `@utakatakyosui/btsu/models` は各エンティティの TypeScript 型、Zod スキーマ、検証関数を公開しています。項目ごとの型・必須項目・制約は、下表のスキーマ定義を参照してください。
 
-| エンティティ | Zod スキーマ | 検証関数 |
-| --- | --- | --- |
-| `Item` | [`ItemSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/item.ts) | `parseItem` |
-| `Category` | [`CategorySchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/category.ts) | `parseCategory` |
-| `Location` | [`LocationSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/location.ts) | `parseLocation` |
-| `Tag` | [`TagSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/tag.ts) | `parseTag` |
-| `Loan` | [`LoanSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/loan.ts) | `parseLoan` |
+| エンティティ    | Zod スキーマ                                                                                                             | 検証関数             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `Item`          | [`ItemSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/item.ts)              | `parseItem`          |
+| `Category`      | [`CategorySchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/category.ts)      | `parseCategory`      |
+| `Location`      | [`LocationSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/location.ts)      | `parseLocation`      |
+| `Tag`           | [`TagSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/tag.ts)                | `parseTag`           |
+| `Loan`          | [`LoanSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/loan.ts)              | `parseLoan`          |
 | `StockMovement` | [`StockMovementSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/movement.ts) | `parseStockMovement` |
 
 ### OpenAPI (`openapi.yaml` など)
