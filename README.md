@@ -239,7 +239,7 @@ const r = await fromPromise(
 - `result` が失敗ならそのまま返し、`send` は呼びません。
 - `send` が throw / reject すると `SEND_FAILED` になります。元のエラーは `error.details.cause` に入ります。
 - `parse`（`parseItem` など）を渡すとレスポンスを検証し、不正なら `VALIDATION_FAILED` を返します。
-- 返る Promise は reject しません。
+- `send` の失敗で Promise が reject されることはありません（`parse` が例外を投げた場合はそのまま reject されます。`parseItem` などは例外を投げません）。
 
 ```ts
 import axios from "axios";

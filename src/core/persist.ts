@@ -37,7 +37,8 @@ export interface PersistOptions<R> {
  *   (e.g. `VALIDATION_FAILED`) is returned as-is. Without `parse` the response is trusted and typed
  *   as the return type of `send`.
  *
- * The returned promise never rejects.
+ * The returned promise never rejects because of `send`. `options.parse` is expected not to throw
+ * (`parseItem` and friends never do); if it does, the error propagates as a rejection.
  *
  * @param result - Usually the output of a factory (`createItem`) or an operation.
  * @param send - Performs the I/O, e.g. `(item) => axios.post(url, item).then((r) => r.data)`.
