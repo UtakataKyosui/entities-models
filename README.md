@@ -9,13 +9,13 @@
 
 ## パッケージ
 
-服の管理には `@utakatakyosui/huku` を使えます。服の作成・検証・絞り込みは [huku の README](packages/huku/README.md)、Effect v4 との連携は [huku-effect の README](packages/huku-effect/README.md) を参照してください。
+服の管理には `@utakatakyosui/huku` を使えます。服の作成・検証・絞り込みは [huku の README](packages/huku/README.md) を参照してください。
 
-| import 元                    | 内容                                                                                                                         |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `@utakatakyosui/btsu/models` | エンティティの型、zod v4 のランタイムスキーマ、ファクトリ（`createItem` など）、`Result` とヘルパー、`Clock` / `IdGenerator` |
-| `@utakatakyosui/btsu/core`   | その上に載るドメインロジック（在庫操作、検索・集計、カテゴリ / 場所のツリー、リポジトリ、`persist`）                         |
-| `@utakatakyosui/btsu-effect` | [Effect](https://effect.website) v4 との相互変換（`toEffect`、`persistEffect` など）                                         |
+| import 元                     | 内容                                                                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `@utakatakyosui/btsu/models`  | エンティティの型、zod v4 のランタイムスキーマ、ファクトリ（`createItem` など）、`Result` とヘルパー、`Clock` / `IdGenerator` |
+| `@utakatakyosui/btsu/core`    | その上に載るドメインロジック（在庫操作、検索・集計、カテゴリ / 場所のツリー、リポジトリ、`persist`）                         |
+| `@utakatakyosui/utils-effect` | 物と服で共通の [Effect v4 アダプター](packages/utils-effect/README.md)（`toEffect`、`persistEffect` など）                   |
 
 ## インストール
 
@@ -24,10 +24,10 @@
 pnpm add @utakatakyosui/btsu
 
 # Effect 連携も使う場合
-pnpm add @utakatakyosui/btsu @utakatakyosui/btsu-effect 'effect@^4.1.7'
+pnpm add @utakatakyosui/btsu @utakatakyosui/utils-effect 'effect@^4.1.7'
 ```
 
-旧 `entities-models` から移行する場合、モデルの import 元を `@utakatakyosui/btsu/models`、`entities-models/core` を `@utakatakyosui/btsu/core`、`entities-models/effect` を `@utakatakyosui/btsu-effect` に変更してください。
+旧 `entities-models` から移行する場合、モデルの import 元を `@utakatakyosui/btsu/models`、`entities-models/core` を `@utakatakyosui/btsu/core`、`entities-models/effect` を `@utakatakyosui/utils-effect` に変更してください。`@utakatakyosui/btsu-effect` を使っている場合は、依存関係と import 元を `@utakatakyosui/utils-effect` に変更してください。関数名と呼び出し方は同じです。
 
 ## エンティティ定義と既存スキーマの連携
 
@@ -299,9 +299,9 @@ if (saved.ok) {
 }
 ```
 
-### @utakatakyosui/btsu-effect: Effect との連携
+### Effect との連携
 
-`@utakatakyosui/btsu-effect` の peer dependencies は `@utakatakyosui/btsu` と `effect`（`^4.1.7`）です。
+`@utakatakyosui/utils-effect` の peer dependency は `effect`（`^4.1.7`）です。服の例は [utils-effect の README](packages/utils-effect/README.md) を参照してください。
 
 ```ts
 import axios from "axios";
@@ -316,7 +316,7 @@ import {
   persistEffect,
   toEffect,
   toEffectResult,
-} from "@utakatakyosui/btsu-effect";
+} from "@utakatakyosui/utils-effect";
 
 // Result → Effect<T, DomainError>
 const program = Effect.gen(function* () {

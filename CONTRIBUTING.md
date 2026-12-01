@@ -11,9 +11,7 @@ pnpm lint         # biome check
 pnpm check:package # publint + attw（先に pnpm build が必要）
 ```
 
-モデルとコアは `packages/btsu`、Effect 連携は `packages/effect` にあります。`pnpm build` は `@utakatakyosui/btsu` をビルドしてから `@utakatakyosui/btsu-effect` をビルドします。
-
-服のモデルとコアは `packages/huku`、服の Effect 連携は `packages/huku-effect` にあります。`pnpm build` は、依存先のパッケージを先にビルドします。
+物のモデルとコアは `packages/btsu`、服のモデルとコアは `packages/huku`、共通の Effect 連携は `packages/utils-effect` にあります。`pnpm build` は依存先のパッケージを先にビルドします。
 
 設計は [docs/design.md](docs/design.md)、未対応の課題は [docs/follow-ups.md](docs/follow-ups.md) にまとめています。
 
@@ -36,7 +34,7 @@ gh actions-lock
 2. PR が `main` にマージされると、Publish ワークフローが「chore: version packages」PR を作成・更新する（バージョン番号と CHANGELOG の更新）。
 3. その PR をマージすると、ビルド・型チェック・テスト・パッケージ検査の後に npm へ公開し、GitHub Release を作成する。
 
-Changeset では変更したパッケージを選びます。公開ジョブは Changesets の公開プランに含まれるバージョンをパックして公開します。`@utakatakyosui/btsu-effect` がサポートする `@utakatakyosui/btsu` の範囲を超えるバージョン変更では、Changesets が `@utakatakyosui/btsu-effect` の更新も計画に追加します。version PR には更新後のロックファイルも含まれます。
+Changeset では変更したパッケージを選びます。公開ジョブは Changesets の公開プランに含まれるバージョンをパックして公開します。version PR には更新後のロックファイルも含まれます。
 
 公開は npm の [Trusted Publishing](https://docs.npmjs.com/trusted-publishers)（OIDC）で行うため、npm トークンは使いません。
 
@@ -51,9 +49,8 @@ Trusted Publishing は公開済みのパッケージごとに npmjs.com で設�
    pnpm install
    pnpm build
    pnpm --filter @utakatakyosui/btsu publish
-   pnpm --filter @utakatakyosui/btsu-effect publish
    pnpm --filter @utakatakyosui/huku publish
-   pnpm --filter @utakatakyosui/huku-effect publish
+   pnpm --filter @utakatakyosui/utils-effect publish
    ```
 
    公開が必要なパッケージを上の依存順で実行してください。

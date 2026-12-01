@@ -1,9 +1,10 @@
 /**
- * Adapters between this package's {@link Result} and [Effect](https://effect.website) v4
- * (`@utakatakyosui/btsu-effect`).
+ * Shared adapters for converting domain {@link Result} values to and from
+ * [Effect](https://effect.website) v4 (`@utakatakyosui/utils-effect`).
  *
  * @remarks
- * Requires `effect` (`^4.1.7`) and `@utakatakyosui/btsu` as peer dependencies.
+ * Works with results from both `@utakatakyosui/btsu` and `@utakatakyosui/huku`.
+ * Requires `effect` (`^4.1.7`) as a peer dependency.
  *
  * - {@link toEffectResult} / {@link fromEffectResult} — convert to and from `effect/Result`.
  * - {@link toEffect} — lift a `Result` into `Effect<T, E>`.
@@ -13,7 +14,7 @@
  * ```ts
  * import { Effect } from "effect";
  * import { createItem, defaultContext, parseItem } from "@utakatakyosui/btsu/models";
- * import { persistEffect, toEffect } from "@utakatakyosui/btsu-effect";
+ * import { toEffect } from "@utakatakyosui/utils-effect";
  *
  * const program = toEffect(createItem({ name: "Milk" }, defaultContext)).pipe(
  *   Effect.map((item) => item.name),

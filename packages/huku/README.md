@@ -49,4 +49,4 @@ OpenAPI のレスポンスで `Garment` を返す場合は、必須フィール�
 
 Node.js 22 以上に対応し、ESM と型定義を同梱します。
 
-Effect v4 で服の検証や保存を組み合わせる場合は `@utakatakyosui/huku-effect` を使えます。[huku-effect の使い方](https://github.com/UtakataKyosui/entities-models/tree/main/packages/huku-effect#readme)
+Effect v4 で服の検証や保存を組み合わせる場合は `@utakatakyosui/utils-effect` を使えます。[utils-effect の使い方](https://github.com/UtakataKyosui/entities-models/tree/main/packages/utils-effect#readme)

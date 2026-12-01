@@ -216,16 +216,6 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/effect:
-    dependencies:
-      '@utakatakyosui/btsu':
-        specifier: workspace:^0.1.0
-        version: link:../btsu
-    devDependencies:
-      effect:
-        specifier: 4.1.7
-        version: 4.1.7
-
   packages/huku:
     dependencies:
       '@utakatakyosui/btsu':
@@ -235,15 +225,15 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/huku-effect:
+  packages/utils-effect:
     dependencies:
-      '@utakatakyosui/btsu-effect':
-        specifier: workspace:^
-        version: link:../effect
+      '@utakatakyosui/btsu':
+        specifier: workspace:^0.1.0
+        version: link:../btsu
+    devDependencies:
       '@utakatakyosui/huku':
         specifier: workspace:^
         version: link:../huku
-    devDependencies:
       effect:
         specifier: 4.1.7
         version: 4.1.7

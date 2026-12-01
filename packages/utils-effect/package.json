@@ -1,9 +1,9 @@
 {
-  "name": "@utakatakyosui/huku-effect",
+  "name": "@utakatakyosui/utils-effect",
   "version": "0.0.0",
-  "description": "Effect v4 adapters for @utakatakyosui/huku results and persistence",
+  "description": "Shared Effect v4 adapters for domain results and persistence",
   "keywords": [
-    "clothing",
+    "inventory",
     "wardrobe",
     "effect",
     "typescript"
@@ -13,9 +13,9 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/UtakataKyosui/entities-models.git",
-    "directory": "packages/huku-effect"
+    "directory": "packages/utils-effect"
   },
-  "homepage": "https://github.com/UtakataKyosui/entities-models/tree/main/packages/huku-effect#readme",
+  "homepage": "https://github.com/UtakataKyosui/entities-models/tree/main/packages/utils-effect#readme",
   "bugs": {
     "url": "https://github.com/UtakataKyosui/entities-models/issues"
   },
@@ -45,13 +45,13 @@
     "check:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "dependencies": {
-    "@utakatakyosui/btsu-effect": "workspace:^"
+    "@utakatakyosui/btsu": "workspace:^0.1.0"
   },
   "peerDependencies": {
-    "@utakatakyosui/huku": "workspace:^",
     "effect": "^4.1.7"
   },
   "devDependencies": {
+    "@utakatakyosui/huku": "workspace:^",
     "effect": "4.1.7"
   }
 }

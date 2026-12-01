@@ -1,10 +1,12 @@
-# @utakatakyosui/huku-effect
+# @utakatakyosui/utils-effect
 
-`@utakatakyosui/huku` の `Result` を Effect v4 と組み合わせるためのパッケージです。`toEffect`、`toEffectResult`、`fromEffectResult`、`persistEffect` は、`@utakatakyosui/btsu-effect` と同じ実装を使います。
+`@utakatakyosui/btsu` と `@utakatakyosui/huku` の `Result` を Effect v4 と組み合わせるための共通パッケージです。`@utakatakyosui/btsu-effect` から移行する場合は、依存関係と import 元を `@utakatakyosui/utils-effect` に変更してください。
 
 ```sh
-pnpm add @utakatakyosui/huku @utakatakyosui/huku-effect 'effect@^4.1.7'
+pnpm add @utakatakyosui/utils-effect 'effect@^4.1.7'
 ```
+
+下の服の例では `@utakatakyosui/huku` も追加してください。
 
 ```ts
 import {
@@ -12,7 +14,7 @@ import {
   defaultContext,
   parseGarment,
 } from "@utakatakyosui/huku";
-import { persistEffect, toEffect } from "@utakatakyosui/huku-effect";
+import { persistEffect, toEffect } from "@utakatakyosui/utils-effect";
 import { Effect } from "effect";
 
 const created = createGarment(
