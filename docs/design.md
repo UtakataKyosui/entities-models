@@ -63,9 +63,12 @@ packages/models/src/
   loan.ts       // LoanSchema, Loan
   movement.ts   // StockMovementSchema (+ variants), StockMovement
   parse.ts      // parseWith + parseItem/parseCategory/...
+  validate.ts   // internal: parseWith implementation (factories import it here to avoid a parse.ts import cycle); re-exported by parse.ts
   index.ts      // re-exports everything above
   *.test.ts
 ```
+
+Small additional public names exported alongside the above (as implemented in T2): types `AttributeValue`, `PurchaseInfo`, `QuantityChanged`, `Moved`, `StatusChanged`, `CreateItemInput`, `ItemPatch`, `CreateCategoryInput`, `CreateLocationInput`, `CreateTagInput`, and `QuantityChangeCauseSchema` / `QuantityChangeCause` (`"adjust" | "consume" | "restock"`). `common.ts` also has internal `NameSchema` / `FreeTextSchema`, which are not exported from `index.ts`.
 
 ### 2.2 Result and errors
 
