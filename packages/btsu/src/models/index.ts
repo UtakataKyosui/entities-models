@@ -1,7 +1,7 @@
 /**
  * Entity types, zod runtime schemas and factories for an item (belongings) management app
- * (root entry point `entities-models`). Pure data layer: no I/O. Stock/lifecycle operations, queries,
- * trees and repositories live in the `entities-models/core` entry point, which builds on this one.
+ * (`btsu/models`). Pure data layer: no I/O. The `btsu/core` entry point uses these models
+ * for stock/lifecycle operations, queries, trees, and repositories.
  *
  * @remarks
  * Entities (each has `XSchema`, type `X`, and `parseX`):
@@ -27,7 +27,7 @@
  *
  * @example
  * ```ts
- * import { createItem, defaultContext, parseItem, updateItem } from "entities-models";
+ * import { createItem, defaultContext, parseItem, updateItem } from "btsu/models";
  *
  * const created = createItem({ name: "Coffee beans", quantity: 500, unit: "g" }, defaultContext);
  * if (!created.ok) throw new Error(created.error.message);

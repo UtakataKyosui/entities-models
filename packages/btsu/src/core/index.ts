@@ -1,7 +1,6 @@
 /**
- * Pure domain logic for an item (belongings) management app (`entities-models/core`). Types, schemas,
- * ids, `Result`, `OpContext` and entity factories come from the root entry point `entities-models`;
- * import from both (this entry point does not re-export models).
+ * Pure domain logic for an item (belongings) management app (`belongings/core`).
+ * Import types, schemas, ids, `Result`, `OpContext`, and entity factories from `btsu/models`.
  *
  * @remarks
  * Modules:
@@ -33,8 +32,8 @@
  *
  * @example
  * ```ts
- * import { consume, commitChange, createInMemoryStore } from "entities-models/core";
- * import { createItem, defaultContext } from "../models/index.js";
+ * import { consume, commitChange, createInMemoryStore } from "btsu/core";
+ * import { createItem, defaultContext } from "btsu/models";
  *
  * const store = createInMemoryStore();
  * const created = createItem({ name: "Milk", quantity: 2, unit: "pack" }, defaultContext);

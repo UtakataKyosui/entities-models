@@ -1,43 +1,38 @@
-# entities-models
+# btsu
 
-持ち物（物理的な所有物）を管理するアプリ向けの、データモデルと基本ロジックの TypeScript パッケージです。
+持ち物（物理的な所有物）を管理するアプリ向けの、データモデルと基本ロジックの TypeScript パッケージです。名前は「物（butsu）」を短くしたものです。
 
 - 純粋関数のみで書かれており、I/O はありません。永続化は `Repository` インターフェースを通します。
 - 時刻と ID の生成は外部から注入します（`Clock` / `IdGenerator`）。
 - 失敗は例外ではなく `Result` 型で返します。
 - ESM のみで配布し、型定義を同梱しています。Node.js 22 以上が必要です。
 
-## エントリポイント
+## パッケージ
 
-npm パッケージ `entities-models` は、3 つのエントリポイントを公開しています。
-
-| import 元                | 内容                                                                                                                             |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `entities-models`        | エンティティの型、zod v4 のランタイムスキーマ、ファクトリ（`createItem` など）、`Result` とヘルパー、`Clock` / `IdGenerator`     |
-| `entities-models/core`   | その上に載るドメインロジック（在庫操作、検索・集計、カテゴリ / 場所のツリー、リポジトリ、`persist`）                             |
-| `entities-models/effect` | [Effect](https://effect.website) v4 との相互変換（`toEffect`、`persistEffect` など）。任意の peer dependency `effect` が必要です |
-
-`entities-models/core` は `entities-models` の内容を再エクスポートしません。型やファクトリは `entities-models` から import してください。
+| import 元     | 内容                                                                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `btsu/models` | エンティティの型、zod v4 のランタイムスキーマ、ファクトリ（`createItem` など）、`Result` とヘルパー、`Clock` / `IdGenerator` |
+| `btsu/core`   | その上に載るドメインロジック（在庫操作、検索・集計、カテゴリ / 場所のツリー、リポジトリ、`persist`）                         |
+| `btsu-effect` | [Effect](https://effect.website) v4 との相互変換（`toEffect`、`persistEffect` など）                                         |
 
 ## インストール
 
 ```sh
-pnpm add entities-models
-# npm install entities-models
+# モデルとコア
+pnpm add btsu
+
+# Effect 連携も使う場合
+pnpm add btsu btsu-effect 'effect@^4.1.7'
 ```
 
-`entities-models/effect` を使う場合だけ、`effect`（v4）も追加してください。
-
-```sh
-pnpm add effect
-```
+旧 `entities-models` から移行する場合、モデルの import 元を `btsu/models`、`entities-models/core` を `btsu/core`、`entities-models/effect` を `btsu-effect` に変更してください。
 
 ## 使い方
 
-### entities-models: 作成・パース・Result
+### btsu/models: 作成・パース・Result
 
 ```ts
-import { createItem, defaultContext, parseItem } from "entities-models";
+import { createItem, defaultContext, parseItem } from "btsu/models";
 
 // defaultContext は実時刻（toISOString）と crypto.randomUUID() を使う
 const created = createItem(
@@ -64,7 +59,7 @@ if (!parsed.ok) {
 }
 ```
 
-### entities-models/core: 在庫操作と永続化
+### btsu/core: 在庫操作と永続化
 
 在庫操作は `Result<StockChange>`（更新後の `item` と履歴イベント `movement`）を返します。貸出・返却は `loan` も含む `Result<LoanChange>` を返します。`commitChange` でまとめてストアに保存します。
 
@@ -77,13 +72,13 @@ import {
   lendItem,
   restock,
   returnItem,
-} from "entities-models/core";
+} from "btsu/core";
 import {
   createItem,
   fixedClock,
   type OpContext,
   sequentialIdGenerator,
-} from "entities-models";
+} from "btsu/models";
 
 // テストでは固定時刻と連番 ID を注入できる
 const ctx: OpContext = {
@@ -119,7 +114,7 @@ console.log(history.map((m) => m.type)); // ["quantity_changed", "status_changed
 
 ほかに `adjustQuantity` / `setQuantity` / `moveItem` / `changeStatus` / `disposeItem` があります。
 
-### entities-models/core: 検索・並べ替え・集計
+### btsu/core: 検索・並べ替え・集計
 
 ```ts
 import {
@@ -129,8 +124,8 @@ import {
   lowStock,
   searchItems,
   sortItems,
-} from "entities-models/core";
-import type { Item } from "entities-models";
+} from "btsu/core";
+import type { Item } from "btsu/models";
 
 declare const items: readonly Item[];
 
@@ -150,16 +145,11 @@ console.log(
 );
 ```
 
-### entities-models/core: カテゴリ / 場所のツリー
+### btsu/core: カテゴリ / 場所のツリー
 
 ```ts
-import {
-  buildTree,
-  filterItems,
-  getDescendantIds,
-  getPath,
-} from "entities-models/core";
-import { createCategory, defaultContext, type Item } from "entities-models";
+import { buildTree, filterItems, getDescendantIds, getPath } from "btsu/core";
+import { createCategory, defaultContext, type Item } from "btsu/models";
 
 const kitchen = createCategory({ name: "キッチン" }, defaultContext);
 if (!kitchen.ok) throw new Error(kitchen.error.message);
@@ -184,7 +174,7 @@ const inKitchen = filterItems(items, {
 console.log(tree, path, inKitchen);
 ```
 
-### entities-models/core: リポジトリ
+### btsu/core: リポジトリ
 
 `Repository<T, Id>` は `get` / `list` / `save`（upsert）/ `delete` を持つ非同期インターフェースです。`createInMemoryStore` はその Map 実装で、IndexedDB やサーバーに保存したい場合は同じインターフェースを実装して `InventoryStore` を組み立てます。
 
@@ -199,8 +189,8 @@ const store: InventoryStore = {
 ```
 
 ```ts
-import { createInMemoryStore, getOrError } from "entities-models/core";
-import { asItemId } from "entities-models";
+import { createInMemoryStore, getOrError } from "btsu/core";
+import { asItemId } from "btsu/models";
 
 const store = createInMemoryStore();
 const found = await getOrError(store.items, asItemId("missing"), "Item");
@@ -209,7 +199,7 @@ if (!found.ok) {
 }
 ```
 
-### entities-models: Result ヘルパー
+### btsu/models: Result ヘルパー
 
 `Result` は `{ ok: true, value } | { ok: false, error }` というただのオブジェクトです。ランタイム依存はなく、そのまま JSON にできます。よく使う操作だけ小さなヘルパーを用意しています。
 
@@ -222,8 +212,8 @@ import {
   parseItem,
   sendFailed,
   unwrapOr,
-} from "entities-models";
-import { consume } from "entities-models/core";
+} from "btsu/models";
+import { consume } from "btsu/core";
 
 const name = map(parseItem(json), (item) => item.name); // Result<string>
 const label = unwrapOr(name, "(不明)"); // string
@@ -238,7 +228,7 @@ const r = await fromPromise(
 );
 ```
 
-### entities-models/core: API への送信（persist）
+### btsu/core: API への送信（persist）
 
 ファクトリと在庫操作は純粋な同期関数のままにして、I/O は `persist` に渡す `send` 関数で行います。`persist` は axios や fetch に依存しません。
 
@@ -249,8 +239,8 @@ const r = await fromPromise(
 
 ```ts
 import axios from "axios";
-import { createItem, defaultContext, parseItem } from "entities-models";
-import { persist } from "entities-models/core";
+import { createItem, defaultContext, parseItem } from "btsu/models";
+import { persist } from "btsu/core";
 
 const saved = await persist(
   createItem({ name: "牛乳", quantity: 2, unit: "本" }, defaultContext),
@@ -265,20 +255,20 @@ if (saved.ok) {
 }
 ```
 
-### entities-models/effect: Effect との連携
+### btsu-effect: Effect との連携
 
-`effect`（v4）は任意の peer dependency です。使う場合だけ `pnpm add effect` してください。`entities-models` と `entities-models/core` は `effect` を import しないので、使わないアプリのバンドルには影響しません。
+`btsu-effect` の peer dependencies は `btsu` と `effect`（`^4.1.7`）です。
 
 ```ts
 import axios from "axios";
 import { Effect } from "effect";
-import { createItem, defaultContext, parseItem } from "entities-models";
+import { createItem, defaultContext, parseItem } from "btsu/models";
 import {
   fromEffectResult,
   persistEffect,
   toEffect,
   toEffectResult,
-} from "entities-models/effect";
+} from "btsu-effect";
 
 // Result → Effect<T, DomainError>
 const program = Effect.gen(function* () {

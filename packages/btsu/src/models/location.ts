@@ -28,7 +28,7 @@ export const LocationSchema = z
  * - `id` — {@link LocationId}.
  * - `name` — trimmed, 1..200 chars. Not required to be unique.
  * - `parentId?` — parent {@link LocationId}; absent = root. Existence and acyclicity are not checked by the
- *   schema; use the tree helpers in `entities-models/core` (which return `CYCLE_DETECTED` / `NOT_FOUND`).
+ *   schema; use the tree helpers in `btsu/core` (which return `CYCLE_DETECTED` / `NOT_FOUND`).
  * - `description?` — free text, ≤ 2000 chars.
  * - `createdAt`, `updatedAt` — {@link Timestamp}s.
  */

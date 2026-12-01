@@ -125,7 +125,7 @@ export async function getOrError<
  * are not enforced by the store.
  */
 export interface InventoryStore {
-  /** Items (belongings). Write quantity/status/location changes through stock operations + {@link commitChange}. */
+  /** Items (btsu). Write quantity/status/location changes through stock operations + {@link commitChange}. */
   readonly items: Repository<Item, ItemId>;
   /** Category tree nodes; see {@link buildTree} and {@link reparent}. */
   readonly categories: Repository<Category, CategoryId>;

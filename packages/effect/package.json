@@ -1,0 +1,54 @@
+{
+  "name": "btsu-effect",
+  "version": "0.0.0",
+  "description": "Effect adapters for btsu results and persistence",
+  "keywords": [
+    "inventory",
+    "item-management",
+    "effect",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "UtakataKyosui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UtakataKyosui/entities-models.git",
+    "directory": "packages/effect"
+  },
+  "homepage": "https://github.com/UtakataKyosui/entities-models#readme",
+  "bugs": {
+    "url": "https://github.com/UtakataKyosui/entities-models/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsdown src/index.ts --format esm --dts --clean --tsconfig ../../tsconfig.json",
+    "check:package": "publint --strict && attw --pack . --profile esm-only"
+  },
+  "peerDependencies": {
+    "btsu": "workspace:^0.0.0",
+    "effect": "^4.1.7"
+  },
+  "devDependencies": {
+    "effect": "4.1.7"
+  }
+}

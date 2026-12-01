@@ -3,7 +3,7 @@
  *
  * @remarks
  * Only `VALIDATION_FAILED` is produced by this entry point (factories and parsers). The others are
- * produced by `entities-models/core` (`SEND_FAILED` also by `entities-models/effect`):
+ * produced by `btsu/core` (`SEND_FAILED` also by `btsu-effect`):
  *
  * - `VALIDATION_FAILED` — schema/parse failure; `details.issues` holds the zod issues.
  * - `NOT_FOUND` — repository or tree lookup miss.
@@ -14,8 +14,8 @@
  * - `LOAN_MISMATCH` — the loan belongs to another item, or is already returned.
  * - `NO_CHANGE` — the operation would not change anything (same quantity, location, status or parent).
  * - `CYCLE_DETECTED` — a tree reparent would create a cycle.
- * - `SEND_FAILED` — the injected `send` function of `persist` (`entities-models/core`) or
- *   `persistEffect` (`entities-models/effect`) threw or rejected; `details.cause` holds the
+ * - `SEND_FAILED` — the injected `send` function of `persist` (`btsu/core`) or
+ *   `persistEffect` (`btsu-effect`) threw or rejected; `details.cause` holds the
  *   original thrown/rejected value. See {@link sendFailed}.
  */
 export type DomainErrorCode =
