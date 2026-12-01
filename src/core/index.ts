@@ -1,7 +1,7 @@
 /**
- * Pure domain logic for an item (belongings) management app. Types, schemas, ids, `Result`, `OpContext`
- * and entity factories come from `@entities-models/models`; install and import both packages
- * (this package does not re-export models).
+ * Pure domain logic for an item (belongings) management app (`entities-models/core`). Types, schemas,
+ * ids, `Result`, `OpContext` and entity factories come from the root entry point `entities-models`;
+ * import from both (this entry point does not re-export models).
  *
  * @remarks
  * Modules:
@@ -32,8 +32,8 @@
  *
  * @example
  * ```ts
- * import { consume, commitChange, createInMemoryStore } from "@entities-models/core";
- * import { createItem, defaultContext } from "@entities-models/models";
+ * import { consume, commitChange, createInMemoryStore } from "entities-models/core";
+ * import { createItem, defaultContext } from "../models/index.js";
  *
  * const store = createInMemoryStore();
  * const created = createItem({ name: "Milk", quantity: 2, unit: "pack" }, defaultContext);

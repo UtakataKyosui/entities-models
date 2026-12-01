@@ -1,7 +1,7 @@
 /**
- * Entity types, zod runtime schemas and factories for an item (belongings) management app.
- * Pure data layer: no I/O. Stock/lifecycle operations, queries, trees and repositories live in
- * `@entities-models/core`, which builds on this package.
+ * Entity types, zod runtime schemas and factories for an item (belongings) management app
+ * (root entry point `entities-models`). Pure data layer: no I/O. Stock/lifecycle operations, queries,
+ * trees and repositories live in the `entities-models/core` entry point, which builds on this one.
  *
  * @remarks
  * Entities (each has `XSchema`, type `X`, and `parseX`):
@@ -26,7 +26,7 @@
  *
  * @example
  * ```ts
- * import { createItem, defaultContext, parseItem, updateItem } from "@entities-models/models";
+ * import { createItem, defaultContext, parseItem, updateItem } from "entities-models";
  *
  * const created = createItem({ name: "Coffee beans", quantity: 500, unit: "g" }, defaultContext);
  * if (!created.ok) throw new Error(created.error.message);

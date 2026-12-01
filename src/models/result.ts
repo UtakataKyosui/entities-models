@@ -1,7 +1,7 @@
 import type { DomainError } from "./errors.js";
 
 /**
- * Outcome of a fallible operation. Functions in this package (and `@entities-models/core`)
+ * Outcome of a fallible operation. Functions in this entry point (and `entities-models/core`)
  * return a `Result` instead of throwing.
  *
  * @remarks

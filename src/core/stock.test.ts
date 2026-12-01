@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import {
   asItemId,
   asLoanId,
@@ -15,8 +16,7 @@ import {
   type OpContext,
   StockMovementSchema,
   sequentialIdGenerator,
-} from "@entities-models/models";
-import { describe, expect, it } from "vitest";
+} from "../models/index.js";
 import {
   ALLOWED_TRANSITIONS,
   adjustQuantity,

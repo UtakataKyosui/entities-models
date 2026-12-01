@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import {
   asCategoryId,
   asLocationId,
@@ -6,8 +7,7 @@ import {
   ItemSchema,
   type Loan,
   LoanSchema,
-} from "@entities-models/models";
-import { describe, expect, it } from "vitest";
+} from "../models/index.js";
 import {
   activeLoans,
   expired,

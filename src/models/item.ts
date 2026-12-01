@@ -32,7 +32,7 @@ import { parseWith } from "./validate.js";
  * - `"disposed"` — thrown away, sold or given away. Terminal: no transition out.
  * - `"archived"` — kept as a record but hidden from normal use; can be set back to `"active"`.
  *
- * Allowed transitions are defined by `ALLOWED_TRANSITIONS` / `canTransition` in `@entities-models/core`.
+ * Allowed transitions are defined by `ALLOWED_TRANSITIONS` / `canTransition` in `entities-models/core`.
  */
 export const ITEM_STATUSES = [
   "active",
@@ -207,7 +207,7 @@ export function createItem(
  * @remarks
  * Per key: absent (or `undefined`) = keep the current value; `null` = remove the field; a value = set it.
  * `name` and `tagIds` are required on {@link Item}, so they cannot be `null`.
- * `quantity`, `status` and `locationId` are not patchable; use the `@entities-models/core` operations
+ * `quantity`, `status` and `locationId` are not patchable; use the `entities-models/core` operations
  * (`adjustQuantity`, `setQuantity`, `consume`, `restock`, `changeStatus`, `lendItem`, `returnItem`, `disposeItem`, `moveItem`),
  * which also emit a {@link StockMovement}.
  */

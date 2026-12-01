@@ -1,11 +1,11 @@
+import { describe, expect, it } from "vitest";
 import {
   createCategory,
   createItem,
   fixedClock,
   type OpContext,
   sequentialIdGenerator,
-} from "@entities-models/models";
-import { describe, expect, it } from "vitest";
+} from "../models/index.js";
 import * as core from "./index.js";
 import {
   buildTree,

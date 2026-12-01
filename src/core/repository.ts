@@ -12,8 +12,8 @@ import type {
   StockMovement,
   Tag,
   TagId,
-} from "@entities-models/models";
-import { domainError, err, ok } from "@entities-models/models";
+} from "../models/index.js";
+import { domainError, err, ok } from "../models/index.js";
 
 /**
  * Async persistence port for one entity type, keyed by its branded id.

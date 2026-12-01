@@ -7,7 +7,7 @@ import {
   type LocationId,
   type TagId,
   type Timestamp,
-} from "@entities-models/models";
+} from "../models/index.js";
 
 /**
  * Criteria for {@link filterItems}. All present criteria are combined with AND.
