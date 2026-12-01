@@ -45,8 +45,30 @@ const tops = filterGarments([updated.value], {
 
 `@utakatakyosui/huku/models` からもルートと同じモデル API を利用できます。`/core` には、ラベルの完全一致で絞り込む `filterGarments` と、汎用の `Repository`、`createInMemoryRepository`、`getOrError`、`persist` があります。共通の検証・時刻・ID 生成・永続化ヘルパーには `@utakatakyosui/btsu` を利用します。
 
-OpenAPI のレスポンスで `Garment` を返す場合は、必須フィールドの `id`、`name`、`category`、`createdAt`、`updatedAt` と、任意フィールドの制約を `GarmentSchema` に合わせます。既存の API や Drizzle の行を読み込む場合は、キー名を合わせ、日時を `toISOString()` で変換し、未設定の任意項目を省略してから `parseGarment` に渡します。`updateGarment` で任意項目を消すときは、その項目に `null` を渡します。
-
 Node.js 22 以上に対応し、ESM と型定義を同梱します。
 
 Effect v4 で服の検証や保存を組み合わせる場合は `@utakatakyosui/utils-effect` を使えます。[utils-effect の使い方](https://github.com/UtakataKyosui/entities-models/tree/main/packages/utils-effect#readme)
+
+## エンティティ定義と既存スキーマの連携
+
+`Garment` のフィールドと制約は `GarmentSchema` で定義しています。アプリの API や DB とフィールド名・型が異なる場合は、境界で変換してから `parseGarment` に渡してください。[モデル定義と TSDoc](https://github.com/UtakataKyosui/entities-models/blob/main/packages/huku/src/garment.ts)
+
+### OpenAPI (`openapi.yaml` など)
+
+`Garment` をそのまま JSON で返す場合は、`components.schemas` のレスポンス定義を以下に合わせます。レスポンスで任意項目が未設定ならキーを省略します。[OpenAPI 3.1 の Schema Object](https://spec.openapis.org/oas/v3.1.0#schema-object)
+
+| フィールド                           | 必須 | OpenAPI の型と制約                                                                      |
+| ------------------------------------ | ---- | --------------------------------------------------------------------------------------- |
+| `id`                                 | 必須 | `string`、`minLength: 1`                                                                |
+| `name`、`category`                   | 必須 | `string`、前後の空白を除いた状態で `minLength: 1`、`maxLength: 200`                     |
+| `brand`、`size`、`color`、`material` | 任意 | `string`、ラベルの長さは `name` と同じ                                                  |
+| `notes`                              | 任意 | `string`、`maxLength: 2000`。空文字も可、空白は保持                                     |
+| `createdAt`、`updatedAt`             | 必須 | `string`、`format: date-time`、`pattern: '[.][0-9]{3}Z$'`。UTC の `Z` 終端とミリ秒 3 桁 |
+
+作成リクエストは `CreateGarmentInput` に合わせ、`name` と `category` を必須にします。`createGarment` が ID と日時を付与します。更新リクエストは `GarmentPatch` に合わせ、省略されたキーの値を維持します。OpenAPI 3.1 では、値を消せる 5 項目（`brand`、`size`、`color`、`material`、`notes`）を `type: [string, 'null']` で表せます。入力のラベルは Huku が前後の空白を除いてから検証するため、リクエストの長さ制約を設ける際は API 側の正規化も考慮してください。[OpenAPI 3.1 のデータ型](https://spec.openapis.org/oas/v3.1.0#data-types)
+
+### Drizzle ORM
+
+アプリのテーブルとマイグレーションを使い、読み込み時に列名をモデルのキーに合わせます。たとえば `created_at` を `createdAt` にマッピングし、日時列が `Date` を返す設定なら `toISOString()` で変換します。未設定を表す任意列の SQL `NULL` はキーを省略してから `parseGarment` に渡します。検証に成功すると `id` が `GarmentId` として型付けされます。[Drizzle のテーブル定義](https://orm.drizzle.team/docs/sql-schema-declaration)
+
+保存時は日時を列設定に合わせて変換し、任意列を消す場合は nullable な列に明示的に SQL `NULL` を書き込みます。`@utakatakyosui/huku/core` の `Repository<Garment, GarmentId>` を使う場合は、`save` を ID による upsert として実装し、列とモデルの変換をリポジトリに置けます。
