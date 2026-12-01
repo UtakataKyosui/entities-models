@@ -196,6 +196,21 @@ describe("adjustQuantity", () => {
     },
   );
 
+  it("rejects a delta whose result overflows to Infinity", () => {
+    const ctx = makeCtx();
+    const r = adjustQuantity(
+      makeItem({ quantity: Number.MAX_VALUE }),
+      { delta: Number.MAX_VALUE },
+      ctx,
+    );
+    expectErr(r, "INVALID_QUANTITY");
+    expect(!r.ok && r.error.details).toEqual({
+      quantity: Number.MAX_VALUE,
+      delta: Number.MAX_VALUE,
+    });
+    expect(ctx.calls).toEqual({ now: 0, ids: 0 });
+  });
+
   it("returns INSUFFICIENT_QUANTITY when the result would be negative", () => {
     const ctx = makeCtx();
     const r = adjustQuantity(makeItem(), { delta: -6 }, ctx);
@@ -376,6 +391,21 @@ describe("restock", () => {
       expect(ctx.calls).toEqual({ now: 0, ids: 0 });
     },
   );
+
+  it("rejects an amount whose result overflows to Infinity", () => {
+    const ctx = makeCtx();
+    const r = restock(
+      makeItem({ quantity: Number.MAX_VALUE }),
+      { amount: Number.MAX_VALUE },
+      ctx,
+    );
+    expectErr(r, "INVALID_QUANTITY");
+    expect(!r.ok && r.error.details).toEqual({
+      quantity: Number.MAX_VALUE,
+      amount: Number.MAX_VALUE,
+    });
+    expect(ctx.calls).toEqual({ now: 0, ids: 0 });
+  });
 
   it.each<ItemStatus>(["lent", "lost", "disposed", "archived"])(
     "requires status active (got %s)",

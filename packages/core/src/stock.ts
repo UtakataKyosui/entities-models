@@ -74,6 +74,16 @@ function isFiniteNumber(n: unknown): n is number {
   return typeof n === "number" && Number.isFinite(n);
 }
 
+function overflow(
+  quantity: number,
+  change: Readonly<Record<string, unknown>>,
+): Result<never> {
+  return invalidQuantity("resulting quantity is not finite", {
+    quantity,
+    ...change,
+  });
+}
+
 function notActive(item: Item): Result<never> {
   return err(
     domainError("ITEM_NOT_ACTIVE", `item status is "${item.status}"`, {
@@ -143,8 +153,8 @@ function applyQuantity(
  * Adds `delta` (may be negative) to the quantity. cause "adjust".
  *
  * Check order: ITEM_NOT_ACTIVE → INVALID_QUANTITY (delta not finite or 0) →
- * VALIDATION_FAILED (reason too long) → INSUFFICIENT_QUANTITY (result < 0;
- * details.requested = -delta).
+ * VALIDATION_FAILED (reason too long) → INVALID_QUANTITY (result not finite) →
+ * INSUFFICIENT_QUANTITY (result < 0; details.requested = -delta).
  *
  * `movement.delta` is the given `delta`; `after` is `item.quantity + delta`
  * (no rounding, so `after - before` may differ from `delta` by floating-point error).
@@ -163,6 +173,9 @@ export function adjustQuantity(
   const reason = validateReason(input);
   if (!reason.ok) return reason;
   const after = item.quantity + input.delta;
+  if (!Number.isFinite(after)) {
+    return overflow(item.quantity, { delta: input.delta });
+  }
   if (after < 0) return insufficient(item.quantity, -input.delta);
   return applyQuantity(item, after, input.delta, "adjust", input, ctx);
 }
@@ -239,7 +252,8 @@ export function consume(
 /**
  * Adds `amount` to the quantity. cause "restock", delta = amount.
  *
- * Check order: ITEM_NOT_ACTIVE → INVALID_QUANTITY (not finite or ≤ 0) → VALIDATION_FAILED (reason).
+ * Check order: ITEM_NOT_ACTIVE → INVALID_QUANTITY (not finite or ≤ 0) →
+ * VALIDATION_FAILED (reason) → INVALID_QUANTITY (result not finite).
  */
 export function restock(
   item: Item,
@@ -254,14 +268,11 @@ export function restock(
   }
   const reason = validateReason(input);
   if (!reason.ok) return reason;
-  return applyQuantity(
-    item,
-    item.quantity + input.amount,
-    input.amount,
-    "restock",
-    input,
-    ctx,
-  );
+  const after = item.quantity + input.amount;
+  if (!Number.isFinite(after)) {
+    return overflow(item.quantity, { amount: input.amount });
+  }
+  return applyQuantity(item, after, input.amount, "restock", input, ctx);
 }
 
 // ---------------------------------------------------------------------------
