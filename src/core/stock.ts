@@ -16,7 +16,7 @@ import {
   type Result,
   type StockMovement,
   type Timestamp,
-} from "@entities-models/models";
+} from "../models/index.js";
 
 /**
  * Successful result of a stock operation: the updated item plus the history event describing the change.
@@ -215,7 +215,7 @@ function applyQuantity(
  *
  * @param item - Current item; must be `"active"`.
  * @param input - `delta`: finite, non-zero, may be negative. `reason`: optional note (≤ 2000 chars) copied to the movement.
- * @param ctx - Clock and id generator (e.g. `defaultContext` from `@entities-models/models`).
+ * @param ctx - Clock and id generator (e.g. `defaultContext` from `entities-models`).
  * @returns `ok(StockChange)` or `err(DomainError)` with one of the codes above.
  *
  * @example

@@ -2,8 +2,8 @@
  * Machine-readable error code of a {@link DomainError}. Branch on this, not on `message`.
  *
  * @remarks
- * Only `VALIDATION_FAILED` is produced by this package (factories and parsers). The others are
- * produced by `@entities-models/core`:
+ * Only `VALIDATION_FAILED` is produced by this entry point (factories and parsers). The others are
+ * produced by `entities-models/core`:
  *
  * - `VALIDATION_FAILED` — schema/parse failure; `details.issues` holds the zod issues.
  * - `NOT_FOUND` — repository or tree lookup miss.

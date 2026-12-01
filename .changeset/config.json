@@ -1,7 +1,7 @@
 {
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [["@entities-models/*"]],
+  "fixed": [],
   "linked": [],
   "access": "public",
   "baseBranch": "main",

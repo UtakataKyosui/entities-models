@@ -21,7 +21,7 @@ export const LoanSchema = z
   .readonly();
 /**
  * One lending of an item to someone. Created by core `lendItem` and closed by core `returnItem`;
- * this package has no factory for it.
+ * this entry point has no factory for it.
  *
  * @remarks
  * An item has at most one open loan (one without `returnedAt`) and is in status `"lent"` while it is open.

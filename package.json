@@ -1,20 +1,68 @@
 {
   "name": "entities-models",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Data models (zod schemas, entity types, factories) and pure domain logic (stock operations, queries, category/location trees, repository) for an item (belongings) management app",
+  "keywords": [
+    "inventory",
+    "item-management",
+    "belongings",
+    "domain-model",
+    "domain-logic",
+    "zod",
+    "schema",
+    "stock",
+    "repository",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "UtakataKyosui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UtakataKyosui/entities-models.git"
+  },
+  "homepage": "https://github.com/UtakataKyosui/entities-models#readme",
+  "bugs": {
+    "url": "https://github.com/UtakataKyosui/entities-models/issues"
+  },
   "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./core": {
+      "types": "./dist/core.d.mts",
+      "import": "./dist/core.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "files": [
+    "dist"
+  ],
   "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": ">=22"
   },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "scripts": {
-    "build": "pnpm -r build",
-    "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck",
+    "build": "tsdown",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "check:package": "pnpm -r check:package",
+    "check:package": "publint --strict && attw --pack . --profile esm-only",
+    "prepublishOnly": "pnpm run build",
     "changeset": "changeset",
     "version-packages": "changeset version"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import {
   asItemId,
   asLoanId,
@@ -16,8 +17,7 @@ import {
   type StockMovement,
   StockMovementSchema,
   sequentialIdGenerator,
-} from "@entities-models/models";
-import { describe, expect, it } from "vitest";
+} from "../models/index.js";
 import {
   commitChange,
   createInMemoryRepository,

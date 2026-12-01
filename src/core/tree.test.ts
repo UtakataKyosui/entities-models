@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import {
   type Category,
   type CategoryId,
@@ -8,8 +9,7 @@ import {
   type Location,
   type LocationId,
   sequentialIdGenerator,
-} from "@entities-models/models";
-import { describe, expect, it } from "vitest";
+} from "../models/index.js";
 import {
   buildTree,
   getDescendantIds,

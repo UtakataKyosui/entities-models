@@ -7,26 +7,30 @@
 - 失敗は例外ではなく `Result` 型で返します。
 - ESM のみで配布し、型定義を同梱しています。Node.js 22 以上が必要です。
 
-## パッケージ
+## エントリポイント
 
-| パッケージ                                     | 内容                                                                                                              |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [`@entities-models/models`](./packages/models) | エンティティの型、zod v4 のランタイムスキーマ、ファクトリ（`createItem` など）、`Result`、`Clock` / `IdGenerator` |
-| [`@entities-models/core`](./packages/core)     | `models` の上に載るドメインロジック（在庫操作、検索・集計、カテゴリ / 場所のツリー、リポジトリ）                  |
+npm パッケージ `entities-models` は、2 つのエントリポイントを公開しています。
+
+| import 元              | 内容                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `entities-models`      | エンティティの型、zod v4 のランタイムスキーマ、ファクトリ（`createItem` など）、`Result`、`Clock` / `IdGenerator` |
+| `entities-models/core` | その上に載るドメインロジック（在庫操作、検索・集計、カテゴリ / 場所のツリー、リポジトリ）                         |
+
+`entities-models/core` は `entities-models` の内容を再エクスポートしません。型やファクトリは `entities-models` から import してください。
 
 ## インストール
 
 ```sh
-pnpm add @entities-models/models @entities-models/core
-# npm install @entities-models/models @entities-models/core
+pnpm add entities-models
+# npm install entities-models
 ```
 
 ## 使い方
 
-### models: 作成・パース・Result
+### entities-models: 作成・パース・Result
 
 ```ts
-import { createItem, defaultContext, parseItem } from "@entities-models/models";
+import { createItem, defaultContext, parseItem } from "entities-models";
 
 // defaultContext は実時刻（toISOString）と crypto.randomUUID() を使う
 const created = createItem(
@@ -53,7 +57,7 @@ if (!parsed.ok) {
 }
 ```
 
-### core: 在庫操作と永続化
+### entities-models/core: 在庫操作と永続化
 
 在庫操作は `Result<StockChange>`（更新後の `item` と履歴イベント `movement`）を返します。貸出・返却は `loan` も含む `Result<LoanChange>` を返します。`commitChange` でまとめてストアに保存します。
 
@@ -66,13 +70,13 @@ import {
   lendItem,
   restock,
   returnItem,
-} from "@entities-models/core";
+} from "entities-models/core";
 import {
   createItem,
   fixedClock,
   type OpContext,
   sequentialIdGenerator,
-} from "@entities-models/models";
+} from "entities-models";
 
 // テストでは固定時刻と連番 ID を注入できる
 const ctx: OpContext = {
@@ -108,7 +112,7 @@ console.log(history.map((m) => m.type)); // ["quantity_changed", "status_changed
 
 ほかに `adjustQuantity` / `setQuantity` / `moveItem` / `changeStatus` / `disposeItem` があります。
 
-### core: 検索・並べ替え・集計
+### entities-models/core: 検索・並べ替え・集計
 
 ```ts
 import {
@@ -118,8 +122,8 @@ import {
   lowStock,
   searchItems,
   sortItems,
-} from "@entities-models/core";
-import type { Item } from "@entities-models/models";
+} from "entities-models/core";
+import type { Item } from "entities-models";
 
 declare const items: readonly Item[];
 
@@ -139,7 +143,7 @@ console.log(
 );
 ```
 
-### core: カテゴリ / 場所のツリー
+### entities-models/core: カテゴリ / 場所のツリー
 
 ```ts
 import {
@@ -147,12 +151,8 @@ import {
   filterItems,
   getDescendantIds,
   getPath,
-} from "@entities-models/core";
-import {
-  createCategory,
-  defaultContext,
-  type Item,
-} from "@entities-models/models";
+} from "entities-models/core";
+import { createCategory, defaultContext, type Item } from "entities-models";
 
 const kitchen = createCategory({ name: "キッチン" }, defaultContext);
 if (!kitchen.ok) throw new Error(kitchen.error.message);
@@ -177,13 +177,13 @@ const inKitchen = filterItems(items, {
 console.log(tree, path, inKitchen);
 ```
 
-### core: リポジトリ
+### entities-models/core: リポジトリ
 
 `Repository<T, Id>` は `get` / `list` / `save`（upsert）/ `delete` を持つ非同期インターフェースです。`createInMemoryStore` はその Map 実装で、IndexedDB やサーバーに保存したい場合は同じインターフェースを実装して `InventoryStore` を組み立てます。
 
 ```ts
-import { createInMemoryStore, getOrError } from "@entities-models/core";
-import { asItemId } from "@entities-models/models";
+import { createInMemoryStore, getOrError } from "entities-models/core";
+import { asItemId } from "entities-models";
 
 const store = createInMemoryStore();
 const found = await getOrError(store.items, asItemId("missing"), "Item");
@@ -214,14 +214,14 @@ if (!found.ok) {
 
 ```sh
 pnpm install
-pnpm build        # models → core の順にビルド
+pnpm build
 pnpm typecheck
 pnpm test
 pnpm lint         # biome check
 pnpm check:package # publint + attw（先に pnpm build が必要）
 ```
 
-`core` のテストと型チェックは、ビルド済みの `models`（`packages/models/dist`）を参照します。そのため先に `pnpm build` を実行してください。
+ソースは `src/models`（`entities-models`）と `src/core`（`entities-models/core`）に分かれています。`src/core` は `src/models` を相対パスで import します。
 
 ### GitHub Actions の固定
 
@@ -236,7 +236,7 @@ gh actions-lock
 
 ## リリース
 
-バージョン管理と npm への公開は [Changesets](https://changesets.dev) と GitHub Actions（`.github/workflows/publish.yml`）で行います。2 つのパッケージは同じバージョンで揃えてリリースします。
+バージョン管理と npm への公開は [Changesets](https://changesets.dev) と GitHub Actions（`.github/workflows/publish.yml`）で行います。
 
 1. 変更を含む PR で `pnpm changeset` を実行し、生成された `.changeset/*.md` をコミットする。
 2. PR が `main` にマージされると、Publish ワークフローが「chore: version packages」PR を作成・更新する（バージョン番号と CHANGELOG の更新）。
@@ -246,18 +246,18 @@ gh actions-lock
 
 ### 初回セットアップ
 
-Trusted Publishing はパッケージごとに npmjs.com で設定するため、初回だけ手動で公開します。
+Trusted Publishing は公開済みのパッケージに対して npmjs.com で設定するため、初回だけ手動で公開します。
 
-1. npmjs.com で Organization `entities-models` を作成する（スコープ `@entities-models` の所有に必要）。
+1. npm にログインする（`npm login`）。
 2. ローカルで初回公開する。
 
    ```sh
    pnpm install
    pnpm build
-   pnpm publish -r
+   pnpm publish
    ```
 
-3. 各パッケージ（`@entities-models/models`, `@entities-models/core`）の Settings → Trusted publishing で GitHub Actions を追加する。
+3. npmjs.com の `entities-models` の Settings → Trusted publishing で GitHub Actions を追加する。
    - Organization or user: `UtakataKyosui`
    - Repository: `entities-models`
    - Workflow filename: `publish.yml`
@@ -267,7 +267,7 @@ Trusted Publishing はパッケージごとに npmjs.com で設定するため�
 5. GitHub リポジトリの Settings → Actions → General で「Allow GitHub Actions to create and approve pull requests」を有効にする。
 6. リポジトリ変数 `NPM_PUBLISH` を `true` に設定する（`gh variable set NPM_PUBLISH --body true`）。未設定の間、ワークフローは version PR の作成だけを行い、公開はしない。
 
-手動で公開する場合も必ず `pnpm publish -r` を使ってください。`core` の依存 `"@entities-models/models": "workspace:*"` を実際のバージョンに書き換えるのは pnpm（と Changesets）だけで、`npm publish` するとインストールできないパッケージが公開されます。
+`publishConfig.registry` で公開先を `https://registry.npmjs.org/` に固定しています。pnpm の registry 設定をミラーに向けていても、公開先は変わりません。
 
 ## ライセンス
 
