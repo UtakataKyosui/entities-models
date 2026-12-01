@@ -19,3 +19,11 @@ Done when: TypeScript is on 7.1 stable, `pnpm -r build` prints no warning, and b
 Proposal: add an optional `transaction(fn)` to `InventoryStore`; when present, `commitChange` performs its writes inside it.
 
 Done when: a transaction boundary can be injected, and a test shows writes are rolled back when one fails midway.
+
+## Complete the release setup and verify the release flow end to end
+
+`.github/workflows/publish.yml` has only been run in the "no changesets, publishing disabled" state (`select-mode` succeeded, other jobs skipped). The version-PR and publish paths have not run yet.
+
+Remaining manual steps (README "初回セットアップ"): create the npm org `entities-models`, publish 0.1.0 manually with `pnpm publish -r`, configure trusted publishing (`publish.yml`, environment `npm`) for both packages, enable "Allow GitHub Actions to create and approve pull requests", and set the repository variable `NPM_PUBLISH=true`.
+
+Done when: a PR with a changeset produces a "chore: version packages" PR, and merging it publishes both packages to npm with provenance and creates GitHub Releases.
