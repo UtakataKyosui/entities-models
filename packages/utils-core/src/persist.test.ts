@@ -1,25 +1,21 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
+import { z } from "zod";
 import {
-  createItem,
   type DomainError,
   domainError,
   err,
-  fixedClock,
-  type Item,
-  type OpContext,
-  parseItem,
+  ok,
+  parseWith,
   type Result,
-  sequentialIdGenerator,
-} from "../models/index.js";
+} from "./index.js";
 import { persist } from "./persist.js";
 
-const ctx: OpContext = {
-  clock: fixedClock("2026-01-01T00:00:00.000Z"),
-  ids: sequentialIdGenerator("t"),
-};
-
+const ItemSchema = z.object({ id: z.string(), name: z.string() });
+type Item = z.infer<typeof ItemSchema>;
+const parseItem = (input: unknown): Result<Item> =>
+  parseWith(ItemSchema, input);
 function makeItem(): Result<Item> {
-  return createItem({ name: "Milk", quantity: 2, unit: "pack" }, ctx);
+  return ok({ id: "item-1", name: "Milk" });
 }
 
 describe("persist", () => {

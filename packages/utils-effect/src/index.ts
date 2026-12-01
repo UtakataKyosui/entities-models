@@ -8,7 +8,7 @@
  *
  * - {@link toEffectResult} / {@link fromEffectResult} — convert to and from `effect/Result`.
  * - {@link toEffect} — lift a `Result` into `Effect<T, E>`.
- * - {@link persistEffect} — the Effect version of `persist` from `@utakatakyosui/btsu/core`.
+ * - {@link persistEffect} — the Effect version of `persist` from `@utakatakyosui/utils-core`.
  *
  * @example
  * ```ts
@@ -26,16 +26,14 @@
  */
 
 import {
-  type PersistOptions,
-  persist,
-  type Send,
-} from "@utakatakyosui/btsu/core";
-import {
   type DomainError,
   err,
   ok,
+  type PersistOptions,
+  persist,
   type Result,
-} from "@utakatakyosui/btsu/models";
+  type Send,
+} from "@utakatakyosui/utils-core";
 import * as Effect from "effect/Effect";
 import * as EffectResult from "effect/Result";
 
@@ -102,7 +100,7 @@ export function toEffect<T, E = DomainError>(
 }
 
 /**
- * The Effect version of `persist` from `@utakatakyosui/btsu/core`: sends the success value of `result`
+ * The Effect version of `persist` from `@utakatakyosui/utils-core`: sends the success value of `result`
  * through `send` when the effect runs.
  *
  * @remarks

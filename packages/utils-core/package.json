@@ -1,0 +1,50 @@
+{
+  "name": "@utakatakyosui/utils-core",
+  "version": "0.1.0",
+  "description": "Shared results, validation, clocks, IDs, and persistence utilities",
+  "keywords": [
+    "result",
+    "validation",
+    "repository",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "UtakataKyosui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UtakataKyosui/entities-models.git",
+    "directory": "packages/utils-core"
+  },
+  "homepage": "https://github.com/UtakataKyosui/entities-models/tree/main/packages/utils-core#readme",
+  "bugs": {
+    "url": "https://github.com/UtakataKyosui/entities-models/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsdown src/index.ts --format esm --dts --clean --tsconfig ../../tsconfig.json",
+    "check:package": "publint --strict && attw --pack . --profile esm-only"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

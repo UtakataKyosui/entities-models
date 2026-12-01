@@ -17,7 +17,10 @@
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `@utakatakyosui/btsu/models`  | エンティティの型、zod v4 のランタイムスキーマ、ファクトリ（`createItem` など）、`Result` とヘルパー、`Clock` / `IdGenerator` |
 | `@utakatakyosui/btsu/core`    | その上に載るドメインロジック（在庫操作、検索・集計、カテゴリ / 場所のツリー、リポジトリ、`persist`）                         |
+| `@utakatakyosui/utils-core`   | 共通の `Result`・検証・時刻/ID生成・永続化・汎用リポジトリ（[詳細](packages/utils-core/README.md)）                          |
 | `@utakatakyosui/utils-effect` | 物と服で共通の [Effect v4 アダプター](packages/utils-effect/README.md)（`toEffect`、`persistEffect` など）                   |
+
+共通処理は `@utakatakyosui/utils-core` に分離されています。`huku`・`kurashi`・`utils-effect` の利用に `btsu` は不要です。既存の `btsu` の共通APIも引き続き利用できます。
 
 ## インストール
 

@@ -5,7 +5,7 @@ export {
   type OpContext,
   type Result,
   sequentialIdGenerator,
-} from "@utakatakyosui/btsu/models";
+} from "@utakatakyosui/utils-core";
 
 export {
   type CreateGarmentInput,

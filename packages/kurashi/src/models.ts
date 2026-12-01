@@ -3,7 +3,7 @@ import {
   parseWith,
   type Result,
   TimestampSchema,
-} from "@utakatakyosui/btsu/models";
+} from "@utakatakyosui/utils-core";
 import { z } from "zod";
 import {
   nextOccurrence,
@@ -20,7 +20,7 @@ export {
   type OpContext,
   type Result,
   sequentialIdGenerator,
-} from "@utakatakyosui/btsu/models";
+} from "@utakatakyosui/utils-core";
 export {
   nextOccurrence,
   occurrenceInstant,

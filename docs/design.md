@@ -5,12 +5,12 @@ This document is the contract for tasks T2, T3a, T3b, T3c and T4 (see `docs/plan
 ## 0. Workspace rules
 
 - The pnpm workspace publishes ESM packages built with tsdown. `packages/btsu` and `packages/huku` expose models and core for belongings and garments, respectively. `packages/utils-effect` publishes the shared Effect adapters as `@utakatakyosui/utils-effect`.
-- Core imports the models within the base package. The adapter uses `@utakatakyosui/btsu` and `effect` as peer dependencies.
+- Shared results, errors, schemas, validation, contexts, persistence and generic repositories live in `packages/utils-core`. All domain packages and the Effect adapter depend on `@utakatakyosui/utils-core`; only the adapter requires `effect` as a peer dependency. Other domain packages have no runtime dependency on `btsu`. Existing shared exports from `btsu/models` and `btsu/core` remain compatible re-exports. Inventory stores and stock operations stay in `btsu`.
 - Relative imports use the `.js` extension (`import { x } from "./result.js"`), as NodeNext resolution requires.
 - Test files sit next to the source (`foo.ts` → `foo.test.ts`) and use vitest (`import { describe, expect, it } from "vitest"`). Tests import the module under test directly (`./stock.js`), never through `index.ts`.
 - `tsconfig.base.json` sets `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `verbatimModuleSyntax`. Use `import type` for type-only imports.
 - Lint and format with Biome (`pnpm lint`, `pnpm format`): 2-space indent, double quotes.
-- Purity: no I/O and no global mutable state. Never call `Date.now()`, `new Date()` without an argument, or `crypto.randomUUID()` inside logic. Time and IDs come from the injected `Clock` and `IdGenerator`. Only the default implementations in `packages/btsu/src/models/deps.ts` may call them.
+- Purity: no I/O and no global mutable state. Never call `Date.now()`, `new Date()` without an argument, or `crypto.randomUUID()` inside logic. Time and IDs come from the injected `Clock` and `IdGenerator`. Only the default implementations in `packages/utils-core/src/deps.ts` may call them.
 
 ### File ownership
 

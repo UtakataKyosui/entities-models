@@ -4,7 +4,7 @@ import {
   ok,
   parseWith,
   type Result,
-} from "@utakatakyosui/btsu/models";
+} from "@utakatakyosui/utils-core";
 import { z } from "zod";
 
 const date = z.iso.date();

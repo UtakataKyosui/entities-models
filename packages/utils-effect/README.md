@@ -2,6 +2,8 @@
 
 `@utakatakyosui/btsu` と `@utakatakyosui/huku` の `Result` を Effect v4 と組み合わせるための共通パッケージです。`@utakatakyosui/btsu-effect` から移行する場合は、依存関係と import 元を `@utakatakyosui/utils-effect` に変更してください。
 
+共通の `Result` と永続化は `@utakatakyosui/utils-core` を利用します。`@utakatakyosui/btsu` のインストールは不要です。
+
 ```sh
 pnpm add @utakatakyosui/utils-effect 'effect@^4.1.7'
 ```
