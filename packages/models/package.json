@@ -1,8 +1,27 @@
 {
   "name": "@entities-models/models",
   "version": "0.1.0",
-  "description": "Entity types and runtime schemas for an item management app",
+  "description": "Entity types, zod runtime schemas and factories for an item (belongings) management app",
+  "keywords": [
+    "inventory",
+    "item-management",
+    "belongings",
+    "domain-model",
+    "zod",
+    "schema",
+    "typescript"
+  ],
   "license": "MIT",
+  "author": "UtakataKyosui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UtakataKyosui/entities-models.git",
+    "directory": "packages/models"
+  },
+  "homepage": "https://github.com/UtakataKyosui/entities-models/tree/main/packages/models#readme",
+  "bugs": {
+    "url": "https://github.com/UtakataKyosui/entities-models/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -20,10 +39,15 @@
   "engines": {
     "node": ">=22"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsdown",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "check:package": "publint --strict && attw --pack . --profile esm-only",
+    "prepublishOnly": "pnpm run build"
   },
   "dependencies": {
     "zod": "^4.6.7"

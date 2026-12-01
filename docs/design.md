@@ -63,9 +63,12 @@ packages/models/src/
   loan.ts       // LoanSchema, Loan
   movement.ts   // StockMovementSchema (+ variants), StockMovement
   parse.ts      // parseWith + parseItem/parseCategory/...
+  validate.ts   // internal: parseWith implementation (factories import it here to avoid a parse.ts import cycle); re-exported by parse.ts
   index.ts      // re-exports everything above
   *.test.ts
 ```
+
+Small additional public names exported alongside the above (as implemented in T2): types `AttributeValue`, `PurchaseInfo`, `QuantityChanged`, `Moved`, `StatusChanged`, `CreateItemInput`, `ItemPatch`, `CreateCategoryInput`, `CreateLocationInput`, `CreateTagInput`, and `QuantityChangeCauseSchema` / `QuantityChangeCause` (`"adjust" | "consume" | "restock"`). `common.ts` also has internal `NameSchema` / `FreeTextSchema`, which are not exported from `index.ts`.
 
 ### 2.2 Result and errors
 
@@ -295,13 +298,13 @@ export const ALLOWED_TRANSITIONS: Readonly<Record<ItemStatus, readonly ItemStatu
 export function canTransition(from: ItemStatus, to: ItemStatus): boolean;              // lookup in ALLOWED_TRANSITIONS
 
 export function adjustQuantity(item: Item, input: { delta: number; reason?: string }, ctx: OpContext): Result<StockChange>;
-//   delta must be finite and ≠ 0, else INVALID_QUANTITY. A result < 0 → INSUFFICIENT_QUANTITY. cause "adjust".
+//   delta must be finite and ≠ 0, else INVALID_QUANTITY. A non-finite result (overflow) → INVALID_QUANTITY. A result < 0 → INSUFFICIENT_QUANTITY. cause "adjust".
 export function setQuantity(item: Item, input: { quantity: number; reason?: string }, ctx: OpContext): Result<StockChange>;
 //   quantity finite and ≥ 0, else INVALID_QUANTITY. Same as current → NO_CHANGE. cause "adjust".
 export function consume(item: Item, input: { amount: number; reason?: string }, ctx: OpContext): Result<StockChange>;
 //   amount finite and > 0, else INVALID_QUANTITY. amount > quantity → INSUFFICIENT_QUANTITY. cause "consume", delta = -amount.
 export function restock(item: Item, input: { amount: number; reason?: string }, ctx: OpContext): Result<StockChange>;
-//   amount finite and > 0, else INVALID_QUANTITY. cause "restock".
+//   amount finite and > 0, else INVALID_QUANTITY. A non-finite result (overflow) → INVALID_QUANTITY. cause "restock".
 //   adjustQuantity / setQuantity / consume / restock require status "active", else ITEM_NOT_ACTIVE (checked first).
 export function moveItem(item: Item, input: { to: LocationId | null; reason?: string }, ctx: OpContext): Result<StockChange>;
 //   null = remove locationId. Allowed for any status except "disposed" and "lent" (→ ITEM_NOT_ACTIVE).

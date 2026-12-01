@@ -1,0 +1,24 @@
+name: Actions Lock
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      # The action downloads its CLI from GitHub Releases without retrying
+      # non-standard error statuses (e.g. HTTP 618), so try once more on failure.
+      - id: verify
+        uses: github/gh-actions-lock@verify/v0.5.1
+        continue-on-error: true
+      - if: steps.verify.outcome == 'failure'
+        uses: github/gh-actions-lock@verify/v0.5.1
