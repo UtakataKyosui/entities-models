@@ -9,6 +9,8 @@
 
 ## パッケージ
 
+生活の定期タスク管理には `@utakatakyosui/kurashi` を使えます。タスクのモデル、日・週・月・年の繰り返し計算、完了・スキップ・休止を含みます。Temporal API が必要です。詳細は [kurashi の README](packages/kurashi/README.md) を参照してください。
+
 服の管理には `@utakatakyosui/huku` を使えます。服の作成・検証・絞り込みは [huku の README](packages/huku/README.md) を参照してください。
 
 | import 元                     | 内容                                                                                                                         |
