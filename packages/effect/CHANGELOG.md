@@ -1,5 +1,11 @@
 # @utakatakyosui/btsu-effect
 
+## 0.1.1
+
+### Patch Changes
+
+- 562f886: Publish from GitHub Actions using npm Trusted Publishing with build provenance.
+
 ## 0.1.0
 
 ### Minor Changes
