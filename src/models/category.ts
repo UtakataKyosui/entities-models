@@ -3,7 +3,7 @@ import { FreeTextSchema, NameSchema, TimestampSchema } from "./common.js";
 import type { OpContext } from "./deps.js";
 import { asCategoryId, type CategoryId, CategoryIdSchema } from "./ids.js";
 import type { Result } from "./result.js";
-import { parseWith } from "./validate.js";
+import { dropUndefined, parseWith } from "./validate.js";
 
 /**
  * Schema for {@link Category}. Unknown keys stripped, `name` trimmed, output frozen; explicit `undefined`
@@ -34,20 +34,31 @@ export const CategorySchema = z
  */
 export type Category = z.infer<typeof CategorySchema>;
 
-/** Input for {@link createCategory}. Omit optional keys rather than passing `undefined`. */
+/**
+ * Input for {@link createCategory}. An optional key set to `undefined` is treated as absent (same as omitting it).
+ */
 export type CreateCategoryInput = {
   name: string;
-  parentId?: CategoryId;
-  description?: string;
+  parentId?: CategoryId | undefined;
+  description?: string | undefined;
 };
+
+/** Category fields supplied by the caller of {@link createCategory} (everything except the generated ones). */
+const CategoryInputSchema = CategorySchema.unwrap().omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
 
 /**
  * Creates a new {@link Category} with a generated ID and timestamps.
  *
  * @remarks
  * `id` = `asCategoryId(ctx.ids.generate())`; `createdAt` = `updatedAt` = one `ctx.clock.now()` call.
- * Validated by {@link CategorySchema}. Calls `ctx.clock.now()` and `ctx.ids.generate()` once each, even when
- * validation fails. `parentId` is not checked for existence.
+ * Keys whose value is `undefined` are treated as absent. The input is validated first: on failure
+ * `VALIDATION_FAILED` is returned and neither `ctx.clock.now()` nor `ctx.ids.generate()` is called.
+ * Otherwise each is called once and the result is validated by {@link CategorySchema} (an invalid injected
+ * clock or ID value still yields `VALIDATION_FAILED` after those calls). `parentId` is not checked for existence.
  *
  * @param input - See {@link CreateCategoryInput}.
  * @param ctx - Clock and ID source.
@@ -65,9 +76,12 @@ export function createCategory(
   input: CreateCategoryInput,
   ctx: OpContext,
 ): Result<Category> {
+  const candidate = dropUndefined(input);
+  const checked = parseWith(CategoryInputSchema, candidate);
+  if (!checked.ok) return checked;
   const now = ctx.clock.now();
   return parseWith(CategorySchema, {
-    ...input,
+    ...candidate,
     id: asCategoryId(ctx.ids.generate()),
     createdAt: now,
     updatedAt: now,

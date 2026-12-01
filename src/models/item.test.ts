@@ -119,7 +119,62 @@ describe("ItemSchema", () => {
   });
 });
 
+/** A context that counts clock/id calls, like the core stock tests. */
+function countingCtx(at = T0) {
+  const calls = { now: 0, ids: 0 };
+  const ctx: OpContext = {
+    clock: {
+      now: () => {
+        calls.now += 1;
+        return at;
+      },
+    },
+    ids: {
+      generate: () => {
+        calls.ids += 1;
+        return `id-${calls.ids}`;
+      },
+    },
+  };
+  return { ctx, calls };
+}
+
 describe("createItem", () => {
+  it("treats an explicit undefined as absent (falls back to the default)", () => {
+    const item = unwrap(
+      createItem(
+        {
+          name: "Pen",
+          quantity: undefined,
+          status: undefined,
+          tagIds: undefined,
+          notes: undefined,
+          categoryId: undefined,
+        },
+        ctxAt(T0),
+      ),
+    );
+    expect(item).toEqual(unwrap(createItem({ name: "Pen" }, ctxAt(T0))));
+    expect(item.quantity).toBe(1);
+    expect(Object.hasOwn(item, "notes")).toBe(false);
+    expect(Object.hasOwn(item, "categoryId")).toBe(false);
+  });
+  it.each([
+    { name: "" },
+    { name: "Pen", quantity: -1 },
+    { name: "Pen", tagIds: [asTagId("a"), asTagId("a")] },
+  ])("does not call clock or ids when the input is invalid: %o", (input) => {
+    const { ctx, calls } = countingCtx();
+    const r = createItem(input, ctx);
+    expect(r.ok ? null : r.error.code).toBe("VALIDATION_FAILED");
+    expect(calls).toEqual({ now: 0, ids: 0 });
+  });
+  it("returns VALIDATION_FAILED when the injected clock value is invalid", () => {
+    const { ctx, calls } = countingCtx("not-a-timestamp");
+    const r = createItem({ name: "Pen" }, ctx);
+    expect(r.ok ? null : r.error.code).toBe("VALIDATION_FAILED");
+    expect(calls).toEqual({ now: 1, ids: 1 });
+  });
   it("applies defaults and uses injected id and time", () => {
     const item = unwrap(createItem({ name: " Pen " }, ctxAt(T0)));
     expect(item).toEqual({
@@ -252,6 +307,23 @@ describe("updateItem", () => {
   it("returns VALIDATION_FAILED for invalid values", () => {
     const r = updateItem(base, { name: "  " }, ctxAt(T1));
     expect(r.ok ? null : r.error.code).toBe("VALIDATION_FAILED");
+  });
+  it("does not call the clock when the patch is invalid", () => {
+    const { ctx, calls } = countingCtx(T1);
+    const r = updateItem(base, { tagIds: [asTagId("a"), asTagId("a")] }, ctx);
+    expect(r.ok ? null : r.error.code).toBe("VALIDATION_FAILED");
+    expect(calls).toEqual({ now: 0, ids: 0 });
+  });
+  it("calls the clock once and never ids on success", () => {
+    const { ctx, calls } = countingCtx(T1);
+    expect(updateItem(base, { name: "X" }, ctx).ok).toBe(true);
+    expect(calls).toEqual({ now: 1, ids: 0 });
+  });
+  it("keeps fields whose patch value is undefined", () => {
+    const next = unwrap(
+      updateItem(base, { name: undefined, notes: undefined }, ctxAt(T1)),
+    );
+    expect(next).toEqual({ ...base, updatedAt: T1 });
   });
   it("does not mutate the item", () => {
     const snapshot = structuredClone(base);

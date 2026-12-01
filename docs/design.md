@@ -235,8 +235,10 @@ export type CreateItemInput = {
   // plus every other optional Item field, same types
 };
 export function createItem(input: CreateItemInput, ctx: OpContext): Result<Item>;
-// id = asItemId(ctx.ids.generate()); createdAt = updatedAt = ctx.clock.now() (call now() once);
-// the result is validated by ItemSchema → VALIDATION_FAILED on failure.
+// An input key whose value is undefined is treated as absent (falls back to the default), the same as omitting it.
+// The caller's fields are validated first; on failure → VALIDATION_FAILED without calling clock or ids.
+// Then id = asItemId(ctx.ids.generate()); createdAt = updatedAt = ctx.clock.now() (call now() once);
+// the result is validated by ItemSchema (an invalid injected clock/id value → VALIDATION_FAILED after the calls).
 
 export type ItemPatch = {
   // descriptive fields only. quantity, status and locationId are changed via core/stock.
@@ -245,12 +247,14 @@ export type ItemPatch = {
   expiresAt?: IsoDate | null; notes?: string | null; attributes?: Attributes | null;
 };
 export function updateItem(item: Item, patch: ItemPatch, ctx: OpContext): Result<Item>;
-// a key absent from patch = keep; null = remove the key; a value = set. updatedAt = now. Validated.
+// a key absent from patch (or undefined) = keep; null = remove the key; a value = set. The patched item is
+// validated before ctx.clock.now() is called (no clock call on VALIDATION_FAILED); then updatedAt = now.
 
 // category.ts / location.ts / tag.ts
 export function createCategory(input: { name: string; parentId?: CategoryId; description?: string }, ctx: OpContext): Result<Category>;
 export function createLocation(input: { name: string; parentId?: LocationId; description?: string }, ctx: OpContext): Result<Location>;
 export function createTag(input: { name: string; color?: string }, ctx: OpContext): Result<Tag>;
+// Same rules as createItem: undefined = absent, input validated before clock/ids are called.
 
 // parse.ts
 export function parseWith<S extends z.ZodType>(schema: S, input: unknown): Result<z.infer<S>>;
@@ -315,8 +319,10 @@ export function changeStatus(item: Item, input: { to: ItemStatus; reason?: strin
 export function disposeItem(item: Item, input: { reason?: string }, ctx: OpContext): Result<StockChange>;
 //   = changeStatus(item, { to: "disposed", reason }, ctx). Quantity is unchanged.
 export function lendItem(item: Item, input: { borrower: string; dueAt?: Timestamp; notes?: string; reason?: string }, ctx: OpContext): Result<LoanChange>;
-//   status must be "active", else INVALID_TRANSITION. Creates a Loan (id = asLoanId(ctx.ids.generate()), generated
-//   BEFORE the movement id, lentAt = now) validated by LoanSchema (→ VALIDATION_FAILED). Item becomes "lent".
+//   status must be "active", else INVALID_TRANSITION. borrower / dueAt / notes / reason are validated before
+//   clock/ids are called (→ VALIDATION_FAILED, no calls). Creates a Loan (id = asLoanId(ctx.ids.generate()), generated
+//   BEFORE the movement id, lentAt = now) validated by LoanSchema; that check can only fail on an invalid injected
+//   clock/id value (→ VALIDATION_FAILED after the calls). Item becomes "lent".
 //   Movement: status_changed active→lent with loanId.
 export function returnItem(item: Item, loan: Loan, input: { reason?: string }, ctx: OpContext): Result<LoanChange>;
 //   Check order: 1) item.status must be "lent", else INVALID_TRANSITION; 2) loan.itemId !== item.id or loan.returnedAt present → LOAN_MISMATCH.
@@ -488,7 +494,8 @@ export async function commitChange(
     readonly loan?: Loan;
   },
 ): Promise<void>;
-// Saves the item, appends the movement and saves the loan if present.
+// Saves the item, upserts the movement by id and saves the loan if present.
+// Retrying the same change is safe: the movement is not duplicated.
 // Structurally compatible with stock's StockChange and LoanChange without importing them.
 export async function historyOf(
   store: InventoryStore,

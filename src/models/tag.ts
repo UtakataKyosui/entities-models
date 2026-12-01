@@ -3,7 +3,7 @@ import { TimestampSchema } from "./common.js";
 import type { OpContext } from "./deps.js";
 import { asTagId, TagIdSchema } from "./ids.js";
 import type { Result } from "./result.js";
-import { parseWith } from "./validate.js";
+import { dropUndefined, parseWith } from "./validate.js";
 
 /**
  * Schema for {@link Tag}. Unknown keys stripped, `name` trimmed, output frozen; explicit `undefined`
@@ -33,16 +33,28 @@ export const TagSchema = z
  */
 export type Tag = z.infer<typeof TagSchema>;
 
-/** Input for {@link createTag}. `color` must be `#RRGGBB`. Omit optional keys rather than passing `undefined`. */
-export type CreateTagInput = { name: string; color?: string };
+/**
+ * Input for {@link createTag}. `color` must be `#RRGGBB`. `color: undefined` is treated as absent
+ * (same as omitting it).
+ */
+export type CreateTagInput = { name: string; color?: string | undefined };
+
+/** Tag fields supplied by the caller of {@link createTag} (everything except the generated ones). */
+const TagInputSchema = TagSchema.unwrap().omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
 
 /**
  * Creates a new {@link Tag} with a generated ID and timestamps.
  *
  * @remarks
  * `id` = `asTagId(ctx.ids.generate())`; `createdAt` = `updatedAt` = one `ctx.clock.now()` call.
- * Validated by {@link TagSchema}. Calls `ctx.clock.now()` and `ctx.ids.generate()` once each, even when
- * validation fails.
+ * Keys whose value is `undefined` are treated as absent. The input is validated first: on failure
+ * `VALIDATION_FAILED` is returned and neither `ctx.clock.now()` nor `ctx.ids.generate()` is called.
+ * Otherwise each is called once and the result is validated by {@link TagSchema} (an invalid injected
+ * clock or ID value still yields `VALIDATION_FAILED` after those calls).
  *
  * @param input - See {@link CreateTagInput}.
  * @param ctx - Clock and ID source.
@@ -54,9 +66,12 @@ export type CreateTagInput = { name: string; color?: string };
  * ```
  */
 export function createTag(input: CreateTagInput, ctx: OpContext): Result<Tag> {
+  const candidate = dropUndefined(input);
+  const checked = parseWith(TagInputSchema, candidate);
+  if (!checked.ok) return checked;
   const now = ctx.clock.now();
   return parseWith(TagSchema, {
-    ...input,
+    ...candidate,
     id: asTagId(ctx.ids.generate()),
     createdAt: now,
     updatedAt: now,

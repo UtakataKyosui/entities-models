@@ -58,9 +58,35 @@ describe("createCategory", () => {
       ["createdAt", "id", "name", "updatedAt"].sort(),
     );
   });
-  it("returns VALIDATION_FAILED for invalid input", () => {
-    const r = createCategory({ name: "" }, ctx());
+  it("treats explicit undefined optional keys as absent", () => {
+    const r = createCategory(
+      { name: "Food", parentId: undefined, description: undefined },
+      ctx(),
+    );
+    if (!r.ok) throw new Error("expected ok");
+    expect(Object.keys(r.value).sort()).toEqual(
+      ["createdAt", "id", "name", "updatedAt"].sort(),
+    );
+  });
+  it("returns VALIDATION_FAILED for invalid input without calling clock or ids", () => {
+    const calls = { now: 0, ids: 0 };
+    const counting: OpContext = {
+      clock: {
+        now: () => {
+          calls.now += 1;
+          return T;
+        },
+      },
+      ids: {
+        generate: () => {
+          calls.ids += 1;
+          return "c";
+        },
+      },
+    };
+    const r = createCategory({ name: "" }, counting);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.code).toBe("VALIDATION_FAILED");
+    expect(calls).toEqual({ now: 0, ids: 0 });
   });
 });
