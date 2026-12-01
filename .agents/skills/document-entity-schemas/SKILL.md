@@ -1,4 +1,5 @@
 ---
+
 name: document-entity-schemas
 description: Document or update the schema integration guidance for btsu and huku entities, including public TSDoc, OpenAPI schemas, and Drizzle row mapping.
 ---
