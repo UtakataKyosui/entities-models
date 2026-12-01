@@ -219,7 +219,7 @@ importers:
   packages/effect:
     dependencies:
       '@utakatakyosui/btsu':
-        specifier: workspace:^0.0.0
+        specifier: workspace:^0.1.0
         version: link:../btsu
     devDependencies:
       effect:

@@ -1,6 +1,6 @@
 {
   "name": "@utakatakyosui/btsu-effect",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Effect adapters for @utakatakyosui/btsu results and persistence",
   "keywords": [
     "inventory",
@@ -45,7 +45,7 @@
     "check:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "peerDependencies": {
-    "@utakatakyosui/btsu": "workspace:^0.0.0",
+    "@utakatakyosui/btsu": "workspace:^0.1.0",
     "effect": "^4.1.7"
   },
   "devDependencies": {
