@@ -19,7 +19,8 @@
  * - Optional fields are omitted, never `undefined` (`exactOptionalPropertyTypes`); schemas reject explicit `undefined`.
  * - Entities are deeply readonly and frozen at runtime. Functions never mutate inputs.
  * - Fallible functions return {@link Result} (`{ ok: true, value } | { ok: false, error: DomainError }`)
- *   instead of throwing. Branch on `error.code` ({@link DomainErrorCode}).
+ *   instead of throwing. Branch on `error.code` ({@link DomainErrorCode}). Small helpers:
+ *   {@link map}, {@link andThen}, {@link unwrapOr}, {@link fromPromise}.
  * - Time and IDs are injected through {@link OpContext}: {@link defaultContext} in apps,
  *   {@link fixedClock} + {@link sequentialIdGenerator} in tests.
  * - Validate all untrusted data (storage, network, user input) with `parseItem` etc. before use.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { domainError } from "./errors.js";
+import { domainError, sendFailed } from "./errors.js";
 
 describe("domainError", () => {
   it("omits the details key when not given", () => {
@@ -18,5 +18,20 @@ describe("domainError", () => {
       message: "too few",
       details: { available: 1, requested: 2 },
     });
+  });
+});
+
+describe("sendFailed", () => {
+  it("keeps the original Error in details.cause and copies its message", () => {
+    const cause = new Error("Network Error");
+    const e = sendFailed(cause);
+    expect(e.code).toBe("SEND_FAILED");
+    expect(e.message).toBe("send failed: Network Error");
+    expect(e.details?.cause).toBe(cause);
+  });
+  it("stringifies a non-Error cause", () => {
+    const e = sendFailed(503);
+    expect(e.message).toBe("send failed: 503");
+    expect(e.details?.cause).toBe(503);
   });
 });

@@ -201,6 +201,9 @@ importers:
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
+      effect:
+        specifier: 4.1.7
+        version: 4.1.7
       publint:
         specifier: ^0.3.25
         version: 0.3.25
@@ -213,18 +216,6 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(yaml@2.9.1))
-
-  packages/core:
-    dependencies:
-      '@entities-models/models':
-        specifier: workspace:*
-        version: link:../models
-
-  packages/models:
-    dependencies:
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
 
 packages:
 
@@ -792,6 +783,9 @@ packages:
     peerDependenciesMeta:
       oxc-resolver:
         optional: true
+
+  effect@4.1.7:
+    resolution: {integrity: sha512-8QUe2XO3auHF5r7+bfIDWxyXlLA0sso4Sia1QYP+vrYA7qb3sq1u2eJmhyXGmKc8yZ+TY2SNxPozeMdyKmWing==}
 
   emoji-regex@8.0.0:
     resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
@@ -1778,6 +1772,8 @@ snapshots:
   detect-libc@2.1.2: {}
 
   dts-resolver@3.0.0: {}
+
+  effect@4.1.7: {}
 
   emoji-regex@8.0.0: {}
 

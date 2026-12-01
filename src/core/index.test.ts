@@ -30,6 +30,7 @@ function unwrap<T>(
 describe("core index", () => {
   it("re-exports every runtime export of each module", async () => {
     const modules = await Promise.all([
+      import("./persist.js"),
       import("./query.js"),
       import("./repository.js"),
       import("./stock.js"),

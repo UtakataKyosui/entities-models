@@ -14,6 +14,7 @@
  *   {@link wouldCreateCycle}, {@link reparent}.
  * - Persistence: {@link Repository}, {@link InventoryStore}, {@link createInMemoryStore},
  *   {@link getOrError}, {@link commitChange}, {@link historyOf}.
+ * - Sending to an external API: {@link persist} (`Result` + injected `send` → `Promise<Result>`).
  *
  * Canonical flow for changing an item: load the item → call a stock operation → check `result.ok`
  * → persist with `commitChange(store, result.value)`. Create items with `createItem` from models and
@@ -47,6 +48,7 @@
  *
  * @packageDocumentation
  */
+export { type PersistOptions, persist, type Send } from "./persist.js";
 export {
   activeLoans,
   expired,
