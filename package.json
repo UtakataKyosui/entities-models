@@ -1,6 +1,6 @@
 {
   "name": "entities-models",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Data models (zod schemas, entity types, factories) and pure domain logic (stock operations, queries, category/location trees, repository) for an item (belongings) management app",
   "keywords": [
     "inventory",
