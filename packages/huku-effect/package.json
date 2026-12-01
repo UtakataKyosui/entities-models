@@ -1,0 +1,57 @@
+{
+  "name": "@utakatakyosui/huku-effect",
+  "version": "0.0.0",
+  "description": "Effect v4 adapters for @utakatakyosui/huku results and persistence",
+  "keywords": [
+    "clothing",
+    "wardrobe",
+    "effect",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "UtakataKyosui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UtakataKyosui/entities-models.git",
+    "directory": "packages/huku-effect"
+  },
+  "homepage": "https://github.com/UtakataKyosui/entities-models/tree/main/packages/huku-effect#readme",
+  "bugs": {
+    "url": "https://github.com/UtakataKyosui/entities-models/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsdown src/index.ts --format esm --dts --clean --tsconfig ../../tsconfig.json",
+    "check:package": "publint --strict && attw --pack . --profile esm-only"
+  },
+  "dependencies": {
+    "@utakatakyosui/btsu-effect": "workspace:^"
+  },
+  "peerDependencies": {
+    "@utakatakyosui/huku": "workspace:^",
+    "effect": "^4.1.7"
+  },
+  "devDependencies": {
+    "effect": "4.1.7"
+  }
+}

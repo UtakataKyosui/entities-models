@@ -9,7 +9,7 @@
 
 ## パッケージ
 
-服の管理には `@utakatakyosui/huku` を使えます。服の種類・ブランド・サイズ・色・素材を記録するモデルと、作成・検証・絞り込みの使い方は [huku の README](packages/huku/README.md) を参照してください。
+服の管理には `@utakatakyosui/huku` を使えます。服の作成・検証・絞り込みは [huku の README](packages/huku/README.md)、Effect v4 との連携は [huku-effect の README](packages/huku-effect/README.md) を参照してください。
 
 | import 元                    | 内容                                                                                                                         |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |

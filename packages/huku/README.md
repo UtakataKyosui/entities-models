@@ -48,3 +48,5 @@ const tops = filterGarments([updated.value], {
 OpenAPI のレスポンスで `Garment` を返す場合は、必須フィールドの `id`、`name`、`category`、`createdAt`、`updatedAt` と、任意フィールドの制約を `GarmentSchema` に合わせます。既存の API や Drizzle の行を読み込む場合は、キー名を合わせ、日時を `toISOString()` で変換し、未設定の任意項目を省略してから `parseGarment` に渡します。`updateGarment` で任意項目を消すときは、その項目に `null` を渡します。
 
 Node.js 22 以上に対応し、ESM と型定義を同梱します。
+
+Effect v4 で服の検証や保存を組み合わせる場合は `@utakatakyosui/huku-effect` を使えます。[huku-effect の使い方](https://github.com/UtakataKyosui/entities-models/tree/main/packages/huku-effect#readme)
