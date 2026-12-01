@@ -1,19 +1,19 @@
 /**
  * Adapters between this package's {@link Result} and [Effect](https://effect.website) v4
- * (`btsu-effect`).
+ * (`@utakatakyosui/btsu-effect`).
  *
  * @remarks
- * Requires `effect` (`^4.1.7`) and `btsu` as peer dependencies.
+ * Requires `effect` (`^4.1.7`) and `@utakatakyosui/btsu` as peer dependencies.
  *
  * - {@link toEffectResult} / {@link fromEffectResult} — convert to and from `effect/Result`.
  * - {@link toEffect} — lift a `Result` into `Effect<T, E>`.
- * - {@link persistEffect} — the Effect version of `persist` from `btsu/core`.
+ * - {@link persistEffect} — the Effect version of `persist` from `@utakatakyosui/btsu/core`.
  *
  * @example
  * ```ts
  * import { Effect } from "effect";
- * import { createItem, defaultContext, parseItem } from "btsu/models";
- * import { persistEffect, toEffect } from "btsu-effect";
+ * import { createItem, defaultContext, parseItem } from "@utakatakyosui/btsu/models";
+ * import { persistEffect, toEffect } from "@utakatakyosui/btsu-effect";
  *
  * const program = toEffect(createItem({ name: "Milk" }, defaultContext)).pipe(
  *   Effect.map((item) => item.name),
@@ -24,8 +24,17 @@
  * @packageDocumentation
  */
 
-import { type PersistOptions, persist, type Send } from "btsu/core";
-import { type DomainError, err, ok, type Result } from "btsu/models";
+import {
+  type PersistOptions,
+  persist,
+  type Send,
+} from "@utakatakyosui/btsu/core";
+import {
+  type DomainError,
+  err,
+  ok,
+  type Result,
+} from "@utakatakyosui/btsu/models";
 import * as Effect from "effect/Effect";
 import * as EffectResult from "effect/Result";
 
@@ -92,7 +101,7 @@ export function toEffect<T, E = DomainError>(
 }
 
 /**
- * The Effect version of `persist` from `btsu/core`: sends the success value of `result`
+ * The Effect version of `persist` from `@utakatakyosui/btsu/core`: sends the success value of `result`
  * through `send` when the effect runs.
  *
  * @remarks

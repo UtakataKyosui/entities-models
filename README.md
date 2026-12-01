@@ -1,4 +1,4 @@
-# btsu
+# @utakatakyosui/btsu
 
 持ち物（物理的な所有物）を管理するアプリ向けの、データモデルと基本ロジックの TypeScript パッケージです。名前は「物（butsu）」を短くしたものです。
 
@@ -9,30 +9,34 @@
 
 ## パッケージ
 
-| import 元     | 内容                                                                                                                         |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `btsu/models` | エンティティの型、zod v4 のランタイムスキーマ、ファクトリ（`createItem` など）、`Result` とヘルパー、`Clock` / `IdGenerator` |
-| `btsu/core`   | その上に載るドメインロジック（在庫操作、検索・集計、カテゴリ / 場所のツリー、リポジトリ、`persist`）                         |
-| `btsu-effect` | [Effect](https://effect.website) v4 との相互変換（`toEffect`、`persistEffect` など）                                         |
+| import 元                    | 内容                                                                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `@utakatakyosui/btsu/models` | エンティティの型、zod v4 のランタイムスキーマ、ファクトリ（`createItem` など）、`Result` とヘルパー、`Clock` / `IdGenerator` |
+| `@utakatakyosui/btsu/core`   | その上に載るドメインロジック（在庫操作、検索・集計、カテゴリ / 場所のツリー、リポジトリ、`persist`）                         |
+| `@utakatakyosui/btsu-effect` | [Effect](https://effect.website) v4 との相互変換（`toEffect`、`persistEffect` など）                                         |
 
 ## インストール
 
 ```sh
 # モデルとコア
-pnpm add btsu
+pnpm add @utakatakyosui/btsu
 
 # Effect 連携も使う場合
-pnpm add btsu btsu-effect 'effect@^4.1.7'
+pnpm add @utakatakyosui/btsu @utakatakyosui/btsu-effect 'effect@^4.1.7'
 ```
 
-旧 `entities-models` から移行する場合、モデルの import 元を `btsu/models`、`entities-models/core` を `btsu/core`、`entities-models/effect` を `btsu-effect` に変更してください。
+旧 `entities-models` から移行する場合、モデルの import 元を `@utakatakyosui/btsu/models`、`entities-models/core` を `@utakatakyosui/btsu/core`、`entities-models/effect` を `@utakatakyosui/btsu-effect` に変更してください。
 
 ## 使い方
 
-### btsu/models: 作成・パース・Result
+### @utakatakyosui/btsu/models: 作成・パース・Result
 
 ```ts
-import { createItem, defaultContext, parseItem } from "btsu/models";
+import {
+  createItem,
+  defaultContext,
+  parseItem,
+} from "@utakatakyosui/btsu/models";
 
 // defaultContext は実時刻（toISOString）と crypto.randomUUID() を使う
 const created = createItem(
@@ -59,7 +63,7 @@ if (!parsed.ok) {
 }
 ```
 
-### btsu/core: 在庫操作と永続化
+### @utakatakyosui/btsu/core: 在庫操作と永続化
 
 在庫操作は `Result<StockChange>`（更新後の `item` と履歴イベント `movement`）を返します。貸出・返却は `loan` も含む `Result<LoanChange>` を返します。`commitChange` でまとめてストアに保存します。
 
@@ -72,13 +76,13 @@ import {
   lendItem,
   restock,
   returnItem,
-} from "btsu/core";
+} from "@utakatakyosui/btsu/core";
 import {
   createItem,
   fixedClock,
   type OpContext,
   sequentialIdGenerator,
-} from "btsu/models";
+} from "@utakatakyosui/btsu/models";
 
 // テストでは固定時刻と連番 ID を注入できる
 const ctx: OpContext = {
@@ -114,7 +118,7 @@ console.log(history.map((m) => m.type)); // ["quantity_changed", "status_changed
 
 ほかに `adjustQuantity` / `setQuantity` / `moveItem` / `changeStatus` / `disposeItem` があります。
 
-### btsu/core: 検索・並べ替え・集計
+### @utakatakyosui/btsu/core: 検索・並べ替え・集計
 
 ```ts
 import {
@@ -124,8 +128,8 @@ import {
   lowStock,
   searchItems,
   sortItems,
-} from "btsu/core";
-import type { Item } from "btsu/models";
+} from "@utakatakyosui/btsu/core";
+import type { Item } from "@utakatakyosui/btsu/models";
 
 declare const items: readonly Item[];
 
@@ -145,11 +149,20 @@ console.log(
 );
 ```
 
-### btsu/core: カテゴリ / 場所のツリー
+### @utakatakyosui/btsu/core: カテゴリ / 場所のツリー
 
 ```ts
-import { buildTree, filterItems, getDescendantIds, getPath } from "btsu/core";
-import { createCategory, defaultContext, type Item } from "btsu/models";
+import {
+  buildTree,
+  filterItems,
+  getDescendantIds,
+  getPath,
+} from "@utakatakyosui/btsu/core";
+import {
+  createCategory,
+  defaultContext,
+  type Item,
+} from "@utakatakyosui/btsu/models";
 
 const kitchen = createCategory({ name: "キッチン" }, defaultContext);
 if (!kitchen.ok) throw new Error(kitchen.error.message);
@@ -174,7 +187,7 @@ const inKitchen = filterItems(items, {
 console.log(tree, path, inKitchen);
 ```
 
-### btsu/core: リポジトリ
+### @utakatakyosui/btsu/core: リポジトリ
 
 `Repository<T, Id>` は `get` / `list` / `save`（upsert）/ `delete` を持つ非同期インターフェースです。`createInMemoryStore` はその Map 実装で、IndexedDB やサーバーに保存したい場合は同じインターフェースを実装して `InventoryStore` を組み立てます。
 
@@ -189,8 +202,8 @@ const store: InventoryStore = {
 ```
 
 ```ts
-import { createInMemoryStore, getOrError } from "btsu/core";
-import { asItemId } from "btsu/models";
+import { createInMemoryStore, getOrError } from "@utakatakyosui/btsu/core";
+import { asItemId } from "@utakatakyosui/btsu/models";
 
 const store = createInMemoryStore();
 const found = await getOrError(store.items, asItemId("missing"), "Item");
@@ -199,7 +212,7 @@ if (!found.ok) {
 }
 ```
 
-### btsu/models: Result ヘルパー
+### @utakatakyosui/btsu/models: Result ヘルパー
 
 `Result` は `{ ok: true, value } | { ok: false, error }` というただのオブジェクトです。ランタイム依存はなく、そのまま JSON にできます。よく使う操作だけ小さなヘルパーを用意しています。
 
@@ -212,8 +225,8 @@ import {
   parseItem,
   sendFailed,
   unwrapOr,
-} from "btsu/models";
-import { consume } from "btsu/core";
+} from "@utakatakyosui/btsu/models";
+import { consume } from "@utakatakyosui/btsu/core";
 
 const name = map(parseItem(json), (item) => item.name); // Result<string>
 const label = unwrapOr(name, "(不明)"); // string
@@ -228,7 +241,7 @@ const r = await fromPromise(
 );
 ```
 
-### btsu/core: API への送信（persist）
+### @utakatakyosui/btsu/core: API への送信（persist）
 
 ファクトリと在庫操作は純粋な同期関数のままにして、I/O は `persist` に渡す `send` 関数で行います。`persist` は axios や fetch に依存しません。
 
@@ -239,8 +252,12 @@ const r = await fromPromise(
 
 ```ts
 import axios from "axios";
-import { createItem, defaultContext, parseItem } from "btsu/models";
-import { persist } from "btsu/core";
+import {
+  createItem,
+  defaultContext,
+  parseItem,
+} from "@utakatakyosui/btsu/models";
+import { persist } from "@utakatakyosui/btsu/core";
 
 const saved = await persist(
   createItem({ name: "牛乳", quantity: 2, unit: "本" }, defaultContext),
@@ -255,20 +272,24 @@ if (saved.ok) {
 }
 ```
 
-### btsu-effect: Effect との連携
+### @utakatakyosui/btsu-effect: Effect との連携
 
-`btsu-effect` の peer dependencies は `btsu` と `effect`（`^4.1.7`）です。
+`@utakatakyosui/btsu-effect` の peer dependencies は `@utakatakyosui/btsu` と `effect`（`^4.1.7`）です。
 
 ```ts
 import axios from "axios";
 import { Effect } from "effect";
-import { createItem, defaultContext, parseItem } from "btsu/models";
+import {
+  createItem,
+  defaultContext,
+  parseItem,
+} from "@utakatakyosui/btsu/models";
 import {
   fromEffectResult,
   persistEffect,
   toEffect,
   toEffectResult,
-} from "btsu-effect";
+} from "@utakatakyosui/btsu-effect";
 
 // Result → Effect<T, DomainError>
 const program = Effect.gen(function* () {

@@ -1,6 +1,6 @@
 /**
  * Entity types, zod runtime schemas and factories for an item (belongings) management app
- * (`btsu/models`). Pure data layer: no I/O. The `btsu/core` entry point uses these models
+ * (`@utakatakyosui/btsu/models`). Pure data layer: no I/O. The `@utakatakyosui/btsu/core` entry point uses these models
  * for stock/lifecycle operations, queries, trees, and repositories.
  *
  * @remarks
@@ -27,7 +27,7 @@
  *
  * @example
  * ```ts
- * import { createItem, defaultContext, parseItem, updateItem } from "btsu/models";
+ * import { createItem, defaultContext, parseItem, updateItem } from "@utakatakyosui/btsu/models";
  *
  * const created = createItem({ name: "Coffee beans", quantity: 500, unit: "g" }, defaultContext);
  * if (!created.ok) throw new Error(created.error.message);

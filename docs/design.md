@@ -4,8 +4,8 @@ This document is the contract for tasks T2, T3a, T3b, T3c and T4 (see `docs/plan
 
 ## 0. Workspace rules
 
-- The pnpm workspace publishes two ESM packages built with tsdown. `packages/btsu` exposes models and core as `btsu/models` and `btsu/core`. `packages/effect` publishes `btsu-effect`.
-- Core imports the models within the base package. The adapter uses `btsu` and `effect` as peer dependencies.
+- The pnpm workspace publishes two ESM packages built with tsdown. `packages/btsu` exposes models and core as `@utakatakyosui/btsu/models` and `@utakatakyosui/btsu/core`. `packages/effect` publishes `@utakatakyosui/btsu-effect`.
+- Core imports the models within the base package. The adapter uses `@utakatakyosui/btsu` and `effect` as peer dependencies.
 - Relative imports use the `.js` extension (`import { x } from "./result.js"`), as NodeNext resolution requires.
 - Test files sit next to the source (`foo.ts` → `foo.test.ts`) and use vitest (`import { describe, expect, it } from "vitest"`). Tests import the module under test directly (`./stock.js`), never through `index.ts`.
 - `tsconfig.base.json` sets `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `verbatimModuleSyntax`. Use `import type` for type-only imports.

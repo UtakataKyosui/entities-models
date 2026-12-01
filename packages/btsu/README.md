@@ -1,13 +1,13 @@
-# btsu
+# @utakatakyosui/btsu
 
 持ち物管理アプリ向けのエンティティ型、Zod スキーマ、ファクトリ、在庫操作、検索、永続化を提供します。
 
 ```sh
-pnpm add btsu
+pnpm add @utakatakyosui/btsu
 ```
 
 ```ts
-import { createItem, defaultContext } from "btsu/models";
+import { createItem, defaultContext } from "@utakatakyosui/btsu/models";
 
 const item = createItem({ name: "牛乳" }, defaultContext);
 ```

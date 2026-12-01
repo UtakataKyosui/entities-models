@@ -48,8 +48,8 @@ export interface PersistOptions<R> {
  * @example
  * ```ts
  * import axios from "axios";
- * import { createItem, defaultContext, parseItem } from "btsu/models";
- * import { persist } from "btsu/core";
+ * import { createItem, defaultContext, parseItem } from "@utakatakyosui/btsu/models";
+ * import { persist } from "@utakatakyosui/btsu/core";
  *
  * const saved = await persist(
  *   createItem({ name: "Milk", quantity: 2 }, defaultContext),
