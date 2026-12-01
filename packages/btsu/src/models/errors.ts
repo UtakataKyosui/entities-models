@@ -3,7 +3,7 @@
  *
  * @remarks
  * Only `VALIDATION_FAILED` is produced by this entry point (factories and parsers). The others are
- * produced by `@utakatakyosui/btsu/core` (`SEND_FAILED` also by `@utakatakyosui/btsu-effect`):
+ * produced by `@utakatakyosui/btsu/core` (`SEND_FAILED` also by `@utakatakyosui/utils-effect`):
  *
  * - `VALIDATION_FAILED` — schema/parse failure; `details.issues` holds the zod issues.
  * - `NOT_FOUND` — repository or tree lookup miss.
@@ -15,7 +15,7 @@
  * - `NO_CHANGE` — the operation would not change anything (same quantity, location, status or parent).
  * - `CYCLE_DETECTED` — a tree reparent would create a cycle.
  * - `SEND_FAILED` — the injected `send` function of `persist` (`@utakatakyosui/btsu/core`) or
- *   `persistEffect` (`@utakatakyosui/btsu-effect`) threw or rejected; `details.cause` holds the
+ *   `persistEffect` (`@utakatakyosui/utils-effect`) threw or rejected; `details.cause` holds the
  *   original thrown/rejected value. See {@link sendFailed}.
  */
 export type DomainErrorCode =
