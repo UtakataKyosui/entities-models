@@ -1,2 +1,51 @@
-// Placeholder. Real implementation follows docs/design.md (tasks T3a-c, wired in T4).
-export const CORE_PACKAGE = "@entities-models/core" as const;
+export {
+  activeLoans,
+  expired,
+  expiringWithin,
+  filterItems,
+  groupBy,
+  groupByCategory,
+  groupByLocation,
+  groupByStatus,
+  type ItemFilter,
+  type ItemSortKey,
+  lowStock,
+  overdueLoans,
+  type SortOrder,
+  searchItems,
+  sortItems,
+  totalQuantity,
+} from "./query.js";
+export {
+  commitChange,
+  createInMemoryRepository,
+  createInMemoryStore,
+  getOrError,
+  historyOf,
+  type InventoryStore,
+  type Repository,
+} from "./repository.js";
+export {
+  ALLOWED_TRANSITIONS,
+  adjustQuantity,
+  canTransition,
+  changeStatus,
+  consume,
+  disposeItem,
+  type LoanChange,
+  lendItem,
+  moveItem,
+  restock,
+  returnItem,
+  type StockChange,
+  setQuantity,
+} from "./stock.js";
+export {
+  buildTree,
+  getDescendantIds,
+  getPath,
+  reparent,
+  type TreeEntity,
+  type TreeNode,
+  wouldCreateCycle,
+} from "./tree.js";

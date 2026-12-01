@@ -1,8 +1,27 @@
 {
   "name": "@entities-models/core",
   "version": "0.1.0",
-  "description": "Pure domain logic (stock, query, repository) for an item management app",
+  "description": "Pure domain logic (stock operations, queries, category/location trees, repository) for an item (belongings) management app",
+  "keywords": [
+    "inventory",
+    "item-management",
+    "belongings",
+    "domain-logic",
+    "stock",
+    "repository",
+    "typescript"
+  ],
   "license": "MIT",
+  "author": "UtakataKyosui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UtakataKyosui/entities-models.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/UtakataKyosui/entities-models/tree/main/packages/core#readme",
+  "bugs": {
+    "url": "https://github.com/UtakataKyosui/entities-models/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -20,10 +39,15 @@
   "engines": {
     "node": ">=22"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsdown",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "check:package": "publint --strict && attw --pack . --profile esm-only",
+    "prepublishOnly": "pnpm run build"
   },
   "dependencies": {
     "@entities-models/models": "workspace:*"
