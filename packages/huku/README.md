@@ -43,7 +43,7 @@ const tops = filterGarments([updated.value], {
 });
 ```
 
-`@utakatakyosui/huku/models` からもルートと同じモデル API を利用できます。`/core` には、ラベルの完全一致で絞り込む `filterGarments` と、汎用の `Repository`、`createInMemoryRepository`、`getOrError`、`persist` があります。共通の検証・時刻・ID 生成・永続化ヘルパーには `@utakatakyosui/btsu` を利用します。
+`@utakatakyosui/huku/models` からもルートと同じモデル API を利用できます。`/core` には、ラベルの完全一致で絞り込む `filterGarments` と、汎用の `Repository`、`createInMemoryRepository`、`getOrError`、`persist` があります。共通の検証・時刻・ID 生成・永続化ヘルパーには `@utakatakyosui/utils-core` を利用します。`@utakatakyosui/btsu` のインストールは不要です。
 
 Node.js 22 以上に対応し、ESM と型定義を同梱します。
 

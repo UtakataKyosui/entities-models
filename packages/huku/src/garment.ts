@@ -3,7 +3,7 @@ import {
   parseWith,
   type Result,
   TimestampSchema,
-} from "@utakatakyosui/btsu/models";
+} from "@utakatakyosui/utils-core";
 import { z } from "zod";
 
 /** Validates a non-empty string and brands the result as a {@link GarmentId}. */

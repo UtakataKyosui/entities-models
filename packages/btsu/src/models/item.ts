@@ -1,15 +1,16 @@
-import { z } from "zod";
+import type { OpContext, Result } from "@utakatakyosui/utils-core";
 import {
   type Attributes,
   AttributesSchema,
-  FreeTextSchema,
+  dropUndefined,
   type IsoDate,
   IsoDateSchema,
   MoneySchema,
-  NameSchema,
+  parseWith,
   TimestampSchema,
-} from "./common.js";
-import type { OpContext } from "./deps.js";
+} from "@utakatakyosui/utils-core";
+import { z } from "zod";
+import { FreeTextSchema, NameSchema } from "./common.js";
 import {
   asItemId,
   type CategoryId,
@@ -19,8 +20,6 @@ import {
   type TagId,
   TagIdSchema,
 } from "./ids.js";
-import type { Result } from "./result.js";
-import { dropUndefined, parseWith } from "./validate.js";
 
 /**
  * All {@link ItemStatus} values, in a stable order (useful for UI pickers and exhaustive loops).

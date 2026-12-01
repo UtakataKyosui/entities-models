@@ -1,3 +1,4 @@
+import type { Timestamp } from "@utakatakyosui/utils-core";
 import {
   type CategoryId,
   ITEM_STATUSES,
@@ -6,7 +7,6 @@ import {
   type Loan,
   type LocationId,
   type TagId,
-  type Timestamp,
 } from "../models/index.js";
 
 /**

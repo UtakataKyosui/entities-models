@@ -1,9 +1,11 @@
+import type { OpContext, Result } from "@utakatakyosui/utils-core";
+import {
+  dropUndefined,
+  parseWith,
+  TimestampSchema,
+} from "@utakatakyosui/utils-core";
 import { z } from "zod";
-import { TimestampSchema } from "./common.js";
-import type { OpContext } from "./deps.js";
 import { asTagId, TagIdSchema } from "./ids.js";
-import type { Result } from "./result.js";
-import { dropUndefined, parseWith } from "./validate.js";
 
 /**
  * Schema for {@link Tag}. Unknown keys stripped, `name` trimmed, output frozen; explicit `undefined`

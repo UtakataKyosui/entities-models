@@ -6,7 +6,7 @@ import {
   parseWith,
   type Result,
   TimestampSchema,
-} from "@utakatakyosui/btsu/models";
+} from "@utakatakyosui/utils-core";
 import {
   parseTask,
   parseTaskRecord,
@@ -25,7 +25,7 @@ export {
   getOrError,
   persist,
   type Repository,
-} from "@utakatakyosui/btsu/core";
+} from "@utakatakyosui/utils-core";
 export {
   nextOccurrence,
   occurrenceInstant,

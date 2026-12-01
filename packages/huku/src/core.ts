@@ -5,7 +5,7 @@ export {
   getOrError,
   persist,
   type Repository,
-} from "@utakatakyosui/btsu/core";
+} from "@utakatakyosui/utils-core";
 
 export type GarmentFilter = Readonly<
   Partial<Pick<Garment, "category" | "brand" | "size" | "color">>

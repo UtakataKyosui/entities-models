@@ -45,13 +45,14 @@
     "check:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "dependencies": {
-    "@utakatakyosui/btsu": "workspace:^0.1.2"
+    "@utakatakyosui/utils-core": "workspace:^"
   },
   "peerDependencies": {
     "effect": "^4.1.7"
   },
   "devDependencies": {
     "@utakatakyosui/huku": "workspace:^",
-    "effect": "4.1.7"
+    "effect": "4.1.7",
+    "@utakatakyosui/btsu": "workspace:^"
   }
 }

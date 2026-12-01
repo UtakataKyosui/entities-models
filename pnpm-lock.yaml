@@ -212,34 +212,50 @@ importers:
 
   packages/btsu:
     dependencies:
+      '@utakatakyosui/utils-core':
+        specifier: workspace:^
+        version: link:../utils-core
       zod:
         specifier: ^4.6.7
         version: 4.6.7
 
   packages/huku:
     dependencies:
+      '@utakatakyosui/utils-core':
+        specifier: workspace:^
+        version: link:../utils-core
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
       '@utakatakyosui/btsu':
         specifier: workspace:^
         version: link:../btsu
+
+  packages/kurashi:
+    dependencies:
+      '@utakatakyosui/utils-core':
+        specifier: workspace:^
+        version: link:../utils-core
       zod:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/kurashi:
+  packages/utils-core:
     dependencies:
-      '@utakatakyosui/btsu':
-        specifier: workspace:^
-        version: link:../btsu
       zod:
         specifier: ^4.6.7
         version: 4.6.7
 
   packages/utils-effect:
     dependencies:
-      '@utakatakyosui/btsu':
-        specifier: workspace:^0.1.2
-        version: link:../btsu
+      '@utakatakyosui/utils-core':
+        specifier: workspace:^
+        version: link:../utils-core
     devDependencies:
+      '@utakatakyosui/btsu':
+        specifier: workspace:^
+        version: link:../btsu
       '@utakatakyosui/huku':
         specifier: workspace:^
         version: link:../huku
