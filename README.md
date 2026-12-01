@@ -27,6 +27,31 @@ pnpm add @utakatakyosui/btsu @utakatakyosui/btsu-effect 'effect@^4.1.7'
 
 旧 `entities-models` から移行する場合、モデルの import 元を `@utakatakyosui/btsu/models`、`entities-models/core` を `@utakatakyosui/btsu/core`、`entities-models/effect` を `@utakatakyosui/btsu-effect` に変更してください。
 
+## エンティティ定義と既存スキーマの連携
+
+`@utakatakyosui/btsu/models` は各エンティティの TypeScript 型、Zod スキーマ、検証関数を公開しています。項目ごとの型・必須項目・制約は、下表のスキーマ定義を参照してください。
+
+| エンティティ    | Zod スキーマ                                                                                                             | 検証関数             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `Item`          | [`ItemSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/item.ts)              | `parseItem`          |
+| `Category`      | [`CategorySchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/category.ts)      | `parseCategory`      |
+| `Location`      | [`LocationSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/location.ts)      | `parseLocation`      |
+| `Tag`           | [`TagSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/tag.ts)                | `parseTag`           |
+| `Loan`          | [`LoanSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/loan.ts)              | `parseLoan`          |
+| `StockMovement` | [`StockMovementSchema`](https://github.com/UtakataKyosui/entities-models/blob/main/packages/btsu/src/models/movement.ts) | `parseStockMovement` |
+
+### OpenAPI (`openapi.yaml` など)
+
+既存の OpenAPI 定義はそのまま使えます。リクエスト・レスポンスの項目名や型が異なる場合は、API の入出力をアプリ側で変換してください。たとえば取得レスポンスは、`created_at` を `createdAt` に変換してから `parseItem` に渡します。作成リクエストは `createItem` の入力にマッピングすると、ID とタイムスタンプをファクトリで生成できます。
+
+`Item` をそのまま JSON で返す場合は、`components.schemas` の定義を `ItemSchema` に合わせます。必須項目は `id`、`name`、`tagIds`、`quantity`、`status`、`createdAt`、`updatedAt` です。ID は空でない文字列で、`tagIds` は重複のない配列です。タイムスタンプは UTC の `Z` 終端でミリ秒 3 桁、任意項目が未設定ならキーを省略します。共通の形式は「規約」も参照してください。[OpenAPI 仕様](https://spec.openapis.org/oas/v3.1.0#components-object)
+
+### Drizzle ORM
+
+既存のテーブル定義とマイグレーションを使い、アプリ側で Drizzle の行とエンティティを相互に変換します。たとえば、読み込み時に `Date` 型の `createdAt`・`updatedAt` は `toISOString()` で変換し、未設定の任意項目を表す SQL `NULL` はキーを省略してから `parseItem` に渡します。保存時はテーブルの列型に合わせて変換します。検証に成功したエンティティは、ブランド付きの ID 型を持ちます。[Drizzle のテーブル定義](https://orm.drizzle.team/docs/sql-schema-declaration)
+
+`commitChange` を使う場合は、Drizzle で `Repository` を実装して `InventoryStore` を組み立てます。トランザクションをサポートするドライバーでは、`InventoryStore.transaction` を `db.transaction` に接続し、コールバック内の各リポジトリが同じ `tx` を使うようにします。「リポジトリ」の例も参照してください。[Drizzle のトランザクション](https://orm.drizzle.team/docs/transactions)
+
 ## 使い方
 
 ### @utakatakyosui/btsu/models: 作成・パース・Result

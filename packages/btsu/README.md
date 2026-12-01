@@ -13,3 +13,5 @@ const item = createItem({ name: "牛乳" }, defaultContext);
 ```
 
 [使い方と関連パッケージ](https://github.com/UtakataKyosui/entities-models#readme)
+
+[エンティティ定義と OpenAPI・Drizzle の連携](https://github.com/UtakataKyosui/entities-models#エンティティ定義と既存スキーマの連携)
