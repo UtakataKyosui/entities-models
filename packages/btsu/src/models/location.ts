@@ -1,9 +1,12 @@
+import type { OpContext, Result } from "@utakatakyosui/utils-core";
+import {
+  dropUndefined,
+  parseWith,
+  TimestampSchema,
+} from "@utakatakyosui/utils-core";
 import { z } from "zod";
-import { FreeTextSchema, NameSchema, TimestampSchema } from "./common.js";
-import type { OpContext } from "./deps.js";
+import { FreeTextSchema, NameSchema } from "./common.js";
 import { asLocationId, type LocationId, LocationIdSchema } from "./ids.js";
-import type { Result } from "./result.js";
-import { dropUndefined, parseWith } from "./validate.js";
 
 /**
  * Schema for {@link Location}. Unknown keys stripped, `name` trimmed, output frozen; explicit `undefined`

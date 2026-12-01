@@ -1,5 +1,6 @@
+import { TimestampSchema } from "@utakatakyosui/utils-core";
 import { z } from "zod";
-import { FreeTextSchema, NameSchema, TimestampSchema } from "./common.js";
+import { FreeTextSchema, NameSchema } from "./common.js";
 import { ItemIdSchema, LoanIdSchema } from "./ids.js";
 
 /**

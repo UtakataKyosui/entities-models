@@ -5,7 +5,7 @@ import {
   ok,
   type Result,
   type Timestamp,
-} from "../models/index.js";
+} from "@utakatakyosui/utils-core";
 
 /**
  * Minimal shape of a hierarchical entity; `Category` and `Location` from `@utakatakyosui/btsu/models` satisfy it.

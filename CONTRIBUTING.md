@@ -13,6 +13,8 @@ pnpm check:package # publint + attw（先に pnpm build が必要）
 
 物のモデルとコアは `packages/btsu`、服のモデルとコアは `packages/huku`、生活の定期タスクは `packages/kurashi`、共通の型・検証・時刻/ID生成・永続化は `packages/utils-core`、共通の Effect 連携は `packages/utils-effect` にあります。`pnpm build` は依存先のパッケージを先にビルドします。kurashi のテストには Temporal API が使える Node.js が必要です。
 
+共通の型・関数・スキーマは `btsu` を含む各パッケージ内でも `@utakatakyosui/utils-core` から直接 import してください。`btsu` の再エクスポートは既存利用者との互換性のために維持しています。
+
 Temporal がない環境では kurashi の日付計算・操作テストをスキップし、未対応時のエラーを検証します。CI の Node.js 26 ジョブでは全テストを実行します。
 
 設計は [docs/design.md](docs/design.md)、未対応の課題は [docs/follow-ups.md](docs/follow-ups.md) にまとめています。
