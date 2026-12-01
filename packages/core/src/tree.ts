@@ -8,19 +8,30 @@ import {
 } from "@entities-models/models";
 
 /**
- * Any hierarchical entity (Category, Location, ...).
+ * Minimal shape of a hierarchical entity; `Category` and `Location` from `@entities-models/models` satisfy it.
  *
- * All functions in this module terminate on cyclic or dangling input. When `nodes` contains
- * several entries with the same id, only the first one is used.
+ * @remarks
+ * All tree functions are generic over `Id` and `T` and terminate on cyclic or dangling input. When `nodes`
+ * contains several entries with the same id, only the first one is used.
+ *
+ * Pass branded ids (`CategoryId`, `LocationId`, e.g. from `asCategoryId("...")` or an entity's `id`).
+ * A plain string literal such as `"cat-1"` makes `Id` infer as that literal and the call fails to type-check.
+ * Do not mix categories and locations in one `nodes` array.
  */
 export type TreeEntity<Id extends string> = {
+  /** Unique id. */
   readonly id: Id;
+  /** Parent id; absent for a root. A parent that is not in `nodes` also makes the node a root. */
   readonly parentId?: Id;
+  /** Display name; used to sort siblings in {@link buildTree}. */
   readonly name: string;
 };
 
+/** One node of the forest returned by {@link buildTree}. */
 export type TreeNode<T> = {
+  /** The original entity (same object reference as in the input). */
   readonly node: T;
+  /** Child nodes, sorted by name then id. `[]` for a leaf. */
   readonly children: readonly TreeNode<T>[];
 };
 
@@ -82,11 +93,23 @@ function compareSiblings<Id extends string, T extends TreeEntity<Id>>(
 }
 
 /**
- * Builds a forest. A node whose `parentId` is absent, or refers to a missing id, is a root.
- * Siblings are sorted by name (`localeCompare(…, "ja", { numeric: true })`), then by id.
- * Nodes that sit on a cycle (including a self-parent) are omitted. A node that is not on a cycle
- * but whose parent is (i.e. it hangs off a cycle) is treated like a node with a missing parent and
- * becomes a root, so no non-cyclic data is lost. `nodes` is not mutated.
+ * Builds a sorted forest (array of root nodes) from a flat list of categories or locations, for display.
+ *
+ * @remarks
+ * A node whose `parentId` is absent, or refers to an id not in `nodes`, is a root. Siblings (and roots) are
+ * sorted by name (`localeCompare(…, "ja", { numeric: true })`), then by id.
+ * Nodes that sit on a cycle (including a self-parent) are omitted. A node that is not on a cycle but whose
+ * parent is (i.e. it hangs off a cycle) is treated like a node with a missing parent and becomes a root,
+ * so no non-cyclic data is lost. `nodes` is not mutated; `TreeNode.node` reuses the input objects.
+ *
+ * @param nodes - All categories (or all locations).
+ * @returns Root nodes with nested children. `[]` for empty input.
+ *
+ * @example
+ * ```ts
+ * const forest = buildTree(await store.categories.list());
+ * const rootNames = forest.map((n) => n.node.name);
+ * ```
  */
 export function buildTree<Id extends string, T extends TreeEntity<Id>>(
   nodes: readonly T[],
@@ -115,9 +138,26 @@ export function buildTree<Id extends string, T extends TreeEntity<Id>>(
 }
 
 /**
- * All descendants of `id`, excluding `id` itself, breadth-first. Within one level, children
- * appear in input order. [] when `id` has no children. Terminates on cycles: each id appears once,
- * and `id` itself is never included even when it lies on a cycle below itself.
+ * Ids of all descendants of `id` (children, grandchildren, ...), excluding `id` itself.
+ *
+ * @remarks
+ * Main use: expand a category/location filter to its subtree, since {@link filterItems} matches ids
+ * exactly: `[id, ...getDescendantIds(nodes, id)]`.
+ *
+ * Breadth-first; within one level, children appear in input order. `[]` when `id` has no children or is
+ * not in `nodes` (no error). Terminates on cycles: each id appears once, and `id` itself is never included
+ * even when it lies on a cycle below itself. `nodes` is not mutated.
+ *
+ * @param nodes - All categories (or all locations).
+ * @param id - Branded id of the subtree root (a plain string literal fails type inference).
+ * @returns Descendant ids, breadth-first.
+ *
+ * @example
+ * ```ts
+ * const root = asCategoryId("cat-food");
+ * const subtree = [root, ...getDescendantIds(categories, root)];
+ * const foodItems = filterItems(items, { categoryIds: subtree });
+ * ```
  */
 export function getDescendantIds<Id extends string, T extends TreeEntity<Id>>(
   nodes: readonly T[],
@@ -140,9 +180,23 @@ export function getDescendantIds<Id extends string, T extends TreeEntity<Id>>(
 }
 
 /**
- * The nodes from the root to `id` (inclusive). [] if `id` is not found.
- * Walking up stops at an absent or missing parent, or when an already visited node would repeat
- * (cycle); in that case the path starts at the last node reached before the repeat.
+ * The ancestor chain from the root down to `id` (inclusive), e.g. for a breadcrumb.
+ *
+ * @remarks
+ * `[]` if `id` is not in `nodes`. Walking up stops at an absent or missing parent, or when an already
+ * visited node would repeat (cycle); in that case the path starts at the last node reached before the
+ * repeat. `nodes` is not mutated; the returned elements are the input objects.
+ *
+ * @param nodes - All categories (or all locations).
+ * @param id - Branded id of the node.
+ * @returns Nodes ordered root first, `id`'s node last.
+ *
+ * @example
+ * ```ts
+ * const breadcrumb = item.locationId === undefined
+ *   ? ""
+ *   : getPath(locations, item.locationId).map((l) => l.name).join(" / ");
+ * ```
  */
 export function getPath<Id extends string, T extends TreeEntity<Id>>(
   nodes: readonly T[],
@@ -161,7 +215,18 @@ export function getPath<Id extends string, T extends TreeEntity<Id>>(
   return path.reverse();
 }
 
-/** true if `newParentId === id` or `newParentId` is a descendant of `id`. */
+/**
+ * Whether moving `id` under `newParentId` would create a cycle.
+ *
+ * @remarks
+ * `true` if `newParentId === id` or `newParentId` is a descendant of `id`. Does not check that either id
+ * exists. Use it to disable invalid parent choices in a UI; {@link reparent} runs the same check itself.
+ *
+ * @param nodes - All categories (or all locations).
+ * @param id - Branded id of the node to move.
+ * @param newParentId - Branded id of the candidate parent.
+ * @returns `true` if the move must be rejected.
+ */
 export function wouldCreateCycle<Id extends string, T extends TreeEntity<Id>>(
   nodes: readonly T[],
   id: Id,
@@ -172,12 +237,32 @@ export function wouldCreateCycle<Id extends string, T extends TreeEntity<Id>>(
 }
 
 /**
- * Moves node `id` under `newParentId` (`null` = make it a root by removing the `parentId` key).
- * Check order: NOT_FOUND for `id` (details `{ id }`), NOT_FOUND for a non-null `newParentId`
- * (details `{ id: newParentId }`), CYCLE_DETECTED if {@link wouldCreateCycle}
- * (details `{ id, newParentId }`), NO_CHANGE if the parent is the same (details `{ id }`).
- * On success, `updatedAt = ctx.clock.now()` (called once; never called on an error) and only the
- * updated node is returned. `nodes` and the node are not mutated.
+ * Moves node `id` under `newParentId`, or makes it a root when `newParentId` is `null`.
+ *
+ * @remarks
+ * Errors, in check order:
+ * 1. `NOT_FOUND`: `id` is not in `nodes` (`details: { id }`).
+ * 2. `NOT_FOUND`: non-null `newParentId` is not in `nodes` (`details: { id: newParentId }`).
+ * 3. `CYCLE_DETECTED`: {@link wouldCreateCycle} (`details: { id, newParentId }`).
+ * 4. `NO_CHANGE`: the node already has that parent (or is already a root for `null`) (`details: { id }`).
+ *
+ * On success: returns only the updated node, a copy with `parentId = newParentId` (the key is removed for
+ * `null`) and `updatedAt = ctx.clock.now()` (called once, only on success). Other nodes, including the
+ * node's descendants, need no change. `nodes` and the node are not mutated. Unlike stock operations, no
+ * movement is produced. Next step: save it, e.g. `await store.categories.save(result.value)`.
+ *
+ * @param nodes - All categories (or all locations); every node must have `updatedAt`.
+ * @param id - Branded id of the node to move.
+ * @param newParentId - Branded id of the new parent, or `null` for a root.
+ * @param ctx - Only the clock is used (an `OpContext` works).
+ * @returns `ok(updatedNode)` or `err(DomainError)` with one of the codes above.
+ *
+ * @example
+ * ```ts
+ * const categories = await store.categories.list();
+ * const r = reparent(categories, asCategoryId("cat-milk"), asCategoryId("cat-food"), defaultContext);
+ * if (r.ok) await store.categories.save(r.value);
+ * ```
  */
 export function reparent<
   Id extends string,

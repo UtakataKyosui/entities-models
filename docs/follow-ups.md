@@ -27,3 +27,14 @@ Done when: a transaction boundary can be injected, and a test shows writes are r
 Remaining manual steps (README "初回セットアップ"): create the npm org `entities-models`, publish 0.1.0 manually with `pnpm publish -r`, configure trusted publishing (`publish.yml`, environment `npm`) for both packages, enable "Allow GitHub Actions to create and approve pull requests", and set the repository variable `NPM_PUBLISH=true`.
 
 Done when: a PR with a changeset produces a "chore: version packages" PR, and merging it publishes both packages to npm with provenance and creates GitHub Releases.
+
+## Align factory and operation behavior with the design contract
+
+Found while writing TSDoc. Current behavior is documented as-is; changing it alters the public API.
+
+- `createItem({ quantity: undefined })` returns `VALIDATION_FAILED` because the input is spread over the defaults, while `updateItem` treats an explicit `undefined` as "keep". Decide one rule for explicit `undefined`.
+- `createItem` / `createCategory` / `createLocation` / `createTag` call `clock.now()` and `ids.generate()` even when validation fails, and `updateItem` always calls `clock.now()`. Core operations call neither on failure.
+- `lendItem` validates the finished loan against `LoanSchema` after the clock and ID generator are called, so an invalid injected value yields `VALIDATION_FAILED` after both calls.
+- `docs/design.md` says `commitChange` "appends" the movement; the code upserts by movement id (retrying the same change is safe).
+
+Done when: each item is either changed (with tests and a changeset) or the design is updated to match the code.

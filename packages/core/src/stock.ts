@@ -18,19 +18,48 @@ import {
   type Timestamp,
 } from "@entities-models/models";
 
-/** The updated item plus the history event that describes the change. */
+/**
+ * Successful result of a stock operation: the updated item plus the history event describing the change.
+ *
+ * @remarks
+ * Nothing is persisted yet. Save it with {@link commitChange} (or save `item` and `movement` yourself).
+ * `item` is a new object (the input item is never mutated) with `updatedAt === movement.at`.
+ * `movement.itemId === item.id`.
+ */
 export type StockChange = {
+  /** The item after the operation (new object, `updatedAt` = the operation time). */
   readonly item: Item;
+  /** The history event to append. Its `type` is `"quantity_changed"`, `"moved"` or `"status_changed"`. */
   readonly movement: StockMovement;
 };
 
-/** A StockChange that also carries the created (lend) or closed (return) loan. */
-export type LoanChange = StockChange & { readonly loan: Loan };
+/**
+ * Successful result of {@link lendItem} / {@link returnItem}: a {@link StockChange} plus the loan.
+ *
+ * @remarks
+ * `loan` is the newly created loan (lend) or the same loan with `returnedAt` set (return).
+ * `movement` is a `"status_changed"` event whose `loanId === loan.id`.
+ * Persist all three with {@link commitChange}; it saves the loan too.
+ */
+export type LoanChange = StockChange & {
+  /** Created loan (lend) or the closed loan with `returnedAt = now` (return). */
+  readonly loan: Loan;
+};
 
 /**
- * Allowed status transitions. `disposed` is terminal.
- * The `active → lent` and `lent → active` edges are only reachable through
- * {@link lendItem} and {@link returnItem}; {@link changeStatus} rejects them.
+ * Allowed item status transitions, keyed by the current status. `disposed` is terminal.
+ *
+ * @remarks
+ * - `active` → `lent` (via {@link lendItem} only), `lost`, `disposed`, `archived`
+ * - `lent` → `active` (via {@link returnItem} only)
+ * - `lost` → `active`, `disposed`, `archived`
+ * - `archived` → `active`, `lost`, `disposed`
+ * - `disposed` → (none)
+ *
+ * The `active → lent` and `lent → active` edges are listed here but {@link changeStatus} rejects them;
+ * a lent item cannot become lost/disposed/archived until it is returned.
+ *
+ * @see {@link canTransition}
  */
 export const ALLOWED_TRANSITIONS: Readonly<
   Record<ItemStatus, readonly ItemStatus[]>
@@ -42,7 +71,20 @@ export const ALLOWED_TRANSITIONS: Readonly<
   disposed: Object.freeze([] as const),
 });
 
-/** Lookup in {@link ALLOWED_TRANSITIONS}. */
+/**
+ * Returns whether `from → to` is an edge of {@link ALLOWED_TRANSITIONS}.
+ *
+ * @remarks
+ * Returns `true` for `active → lent` and `lent → active`, but those edges are only performed by
+ * {@link lendItem} / {@link returnItem}; {@link changeStatus} rejects them. Returns `false` for `from === to`.
+ * Use it to enable/disable status choices in a UI.
+ *
+ * @example
+ * ```ts
+ * canTransition("active", "archived"); // true
+ * canTransition("disposed", "active"); // false
+ * ```
+ */
 export function canTransition(from: ItemStatus, to: ItemStatus): boolean {
   return ALLOWED_TRANSITIONS[from].includes(to);
 }
@@ -150,14 +192,37 @@ function applyQuantity(
 // quantity operations (require status "active")
 
 /**
- * Adds `delta` (may be negative) to the quantity. cause "adjust".
+ * Adds a signed `delta` to the quantity (a stock-take correction). Movement cause `"adjust"`.
  *
- * Check order: ITEM_NOT_ACTIVE → INVALID_QUANTITY (delta not finite or 0) →
- * VALIDATION_FAILED (reason too long) → INVALID_QUANTITY (result not finite) →
- * INSUFFICIENT_QUANTITY (result < 0; details.requested = -delta).
+ * @remarks
+ * Choosing a quantity operation (all require status `"active"`):
+ * - {@link consume}: used up / removed `amount` (> 0). Cause `"consume"`.
+ * - {@link restock}: bought / added `amount` (> 0). Cause `"restock"`.
+ * - {@link adjustQuantity}: correction by a signed difference. Cause `"adjust"`.
+ * - {@link setQuantity}: correction to an absolute counted value. Cause `"adjust"`.
  *
- * `movement.delta` is the given `delta`; `after` is `item.quantity + delta`
- * (no rounding, so `after - before` may differ from `delta` by floating-point error).
+ * Errors, in check order:
+ * 1. `ITEM_NOT_ACTIVE`: `item.status !== "active"`.
+ * 2. `INVALID_QUANTITY`: `delta` is not finite or is `0`.
+ * 3. `VALIDATION_FAILED`: `reason` longer than 2000 characters.
+ * 4. `INVALID_QUANTITY`: `item.quantity + delta` is not finite (overflow).
+ * 5. `INSUFFICIENT_QUANTITY`: result `< 0` (`details: { available, requested: -delta }`).
+ *
+ * On success: `movement` is `{ type: "quantity_changed", cause: "adjust", before, after, delta }` with
+ * `after = item.quantity + delta` (no rounding; `after - before` may differ from `delta` by floating-point
+ * error). `ctx.clock.now()` and `ctx.ids.generate()` are each called once, only on success. `item` is not mutated.
+ * Next step: persist with {@link commitChange}.
+ *
+ * @param item - Current item; must be `"active"`.
+ * @param input - `delta`: finite, non-zero, may be negative. `reason`: optional note (≤ 2000 chars) copied to the movement.
+ * @param ctx - Clock and id generator (e.g. `defaultContext` from `@entities-models/models`).
+ * @returns `ok(StockChange)` or `err(DomainError)` with one of the codes above.
+ *
+ * @example
+ * ```ts
+ * const r = adjustQuantity(item, { delta: -1, reason: "stock-take" }, defaultContext);
+ * if (r.ok) await commitChange(store, r.value);
+ * ```
  */
 export function adjustQuantity(
   item: Item,
@@ -181,10 +246,31 @@ export function adjustQuantity(
 }
 
 /**
- * Sets the quantity to an absolute value. cause "adjust", delta = quantity − before.
+ * Sets the quantity to an absolute value (e.g. the result of a physical count). Movement cause `"adjust"`.
  *
- * Check order: ITEM_NOT_ACTIVE → INVALID_QUANTITY (not finite or < 0) →
- * VALIDATION_FAILED (reason) → NO_CHANGE (same as current).
+ * @remarks
+ * Errors, in check order:
+ * 1. `ITEM_NOT_ACTIVE`: `item.status !== "active"`.
+ * 2. `INVALID_QUANTITY`: `quantity` is not finite or is `< 0`.
+ * 3. `VALIDATION_FAILED`: `reason` longer than 2000 characters.
+ * 4. `NO_CHANGE`: `quantity === item.quantity` (treat as a no-op, not a failure, if appropriate).
+ *
+ * On success: `movement` is `{ type: "quantity_changed", cause: "adjust", before, after: quantity,
+ * delta: quantity - before }`. `ctx.clock.now()` and `ctx.ids.generate()` are each called once, only on
+ * success. `item` is not mutated. Next step: persist with {@link commitChange}.
+ *
+ * @param item - Current item; must be `"active"`.
+ * @param input - `quantity`: finite, `≥ 0`. `reason`: optional note (≤ 2000 chars).
+ * @param ctx - Clock and id generator.
+ * @returns `ok(StockChange)` or `err(DomainError)` with one of the codes above.
+ * @see {@link adjustQuantity} for the decision guide between quantity operations.
+ *
+ * @example
+ * ```ts
+ * const r = setQuantity(item, { quantity: 12 }, defaultContext);
+ * if (r.ok) await commitChange(store, r.value);
+ * else if (r.error.code !== "NO_CHANGE") console.error(r.error.message);
+ * ```
  */
 export function setQuantity(
   item: Item,
@@ -217,11 +303,34 @@ export function setQuantity(
 }
 
 /**
- * Removes `amount` from the quantity. cause "consume", delta = −amount.
+ * Decreases the quantity by `amount` because it was used up or removed. Movement cause `"consume"`.
  *
- * Check order: ITEM_NOT_ACTIVE → INVALID_QUANTITY (not finite or ≤ 0) →
- * VALIDATION_FAILED (reason) → INSUFFICIENT_QUANTITY (amount > quantity).
- * Consuming exactly the whole quantity is allowed (result 0).
+ * @remarks
+ * Errors, in check order:
+ * 1. `ITEM_NOT_ACTIVE`: `item.status !== "active"`.
+ * 2. `INVALID_QUANTITY`: `amount` is not finite or is `≤ 0`.
+ * 3. `VALIDATION_FAILED`: `reason` longer than 2000 characters.
+ * 4. `INSUFFICIENT_QUANTITY`: `amount > item.quantity` (`details: { available, requested: amount }`).
+ *
+ * Consuming exactly the whole quantity is allowed (result `0`); the status stays `"active"`.
+ * On success: `movement` is `{ type: "quantity_changed", cause: "consume", before, after: before - amount,
+ * delta: -amount }`. `ctx.clock.now()` and `ctx.ids.generate()` are each called once, only on success.
+ * `item` is not mutated. Next step: persist with {@link commitChange}.
+ *
+ * @param item - Current item; must be `"active"`.
+ * @param input - `amount`: finite, `> 0` (a positive number, not a negative delta). `reason`: optional note (≤ 2000 chars).
+ * @param ctx - Clock and id generator.
+ * @returns `ok(StockChange)` or `err(DomainError)` with one of the codes above.
+ * @see {@link adjustQuantity} for the decision guide between quantity operations.
+ *
+ * @example
+ * ```ts
+ * const ctx = { clock: fixedClock("2026-01-01T00:00:00.000Z"), ids: sequentialIdGenerator("mv") };
+ * const r = consume(item, { amount: 2, reason: "used for dinner" }, ctx);
+ * if (!r.ok && r.error.code === "INSUFFICIENT_QUANTITY") {
+ *   // r.error.details: { available, requested }
+ * }
+ * ```
  */
 export function consume(
   item: Item,
@@ -250,10 +359,30 @@ export function consume(
 }
 
 /**
- * Adds `amount` to the quantity. cause "restock", delta = amount.
+ * Increases the quantity by `amount` because more was bought or added. Movement cause `"restock"`.
  *
- * Check order: ITEM_NOT_ACTIVE → INVALID_QUANTITY (not finite or ≤ 0) →
- * VALIDATION_FAILED (reason) → INVALID_QUANTITY (result not finite).
+ * @remarks
+ * Errors, in check order:
+ * 1. `ITEM_NOT_ACTIVE`: `item.status !== "active"`.
+ * 2. `INVALID_QUANTITY`: `amount` is not finite or is `≤ 0`.
+ * 3. `VALIDATION_FAILED`: `reason` longer than 2000 characters.
+ * 4. `INVALID_QUANTITY`: `item.quantity + amount` is not finite (overflow).
+ *
+ * On success: `movement` is `{ type: "quantity_changed", cause: "restock", before, after: before + amount,
+ * delta: amount }`. `ctx.clock.now()` and `ctx.ids.generate()` are each called once, only on success.
+ * `item` is not mutated. Next step: persist with {@link commitChange}.
+ *
+ * @param item - Current item; must be `"active"`.
+ * @param input - `amount`: finite, `> 0`. `reason`: optional note (≤ 2000 chars).
+ * @param ctx - Clock and id generator.
+ * @returns `ok(StockChange)` or `err(DomainError)` with one of the codes above.
+ * @see {@link adjustQuantity} for the decision guide between quantity operations.
+ *
+ * @example
+ * ```ts
+ * const r = restock(item, { amount: 6, reason: "bought a pack" }, defaultContext);
+ * if (r.ok) await commitChange(store, r.value);
+ * ```
  */
 export function restock(
   item: Item,
@@ -279,10 +408,32 @@ export function restock(
 // location
 
 /**
- * Moves the item to `to`, or removes its location when `to` is null.
+ * Moves the item to location `to`, or clears its location when `to` is `null`.
  *
- * Check order: ITEM_NOT_ACTIVE (status "disposed" or "lent") → VALIDATION_FAILED (reason) →
- * NO_CHANGE (same location, including both absent). The "moved" event omits `from`/`to` when absent.
+ * @remarks
+ * Allowed for status `"active"`, `"lost"` and `"archived"`. `to` is not checked against existing
+ * locations; verify it yourself (e.g. with {@link getOrError}) if needed.
+ *
+ * Errors, in check order:
+ * 1. `ITEM_NOT_ACTIVE`: status is `"disposed"` or `"lent"` (return a lent item first with {@link returnItem}).
+ * 2. `VALIDATION_FAILED`: `reason` longer than 2000 characters.
+ * 3. `NO_CHANGE`: already at `to` (including no location and `to: null`).
+ *
+ * On success: `item.locationId` is set to `to`, or the key is removed for `null`. `movement` is
+ * `{ type: "moved", from?, to? }`, where `from`/`to` keys are omitted when there was / will be no location.
+ * Quantity and status are unchanged. `ctx.clock.now()` and `ctx.ids.generate()` are each called once,
+ * only on success. `item` is not mutated. Next step: persist with {@link commitChange}.
+ *
+ * @param item - Current item; not `"disposed"` or `"lent"`.
+ * @param input - `to`: a branded `LocationId`, or `null` to clear. `reason`: optional note (≤ 2000 chars).
+ * @param ctx - Clock and id generator.
+ * @returns `ok(StockChange)` or `err(DomainError)` with one of the codes above.
+ *
+ * @example
+ * ```ts
+ * const r = moveItem(item, { to: asLocationId("loc-kitchen") }, defaultContext);
+ * if (r.ok) await commitChange(store, r.value);
+ * ```
  */
 export function moveItem(
   item: Item,
@@ -325,11 +476,36 @@ export function moveItem(
 // status
 
 /**
- * Changes the status along {@link ALLOWED_TRANSITIONS}.
+ * Changes the item status along {@link ALLOWED_TRANSITIONS} (lost, found, archived, disposed, ...), except lending.
  *
- * Check order: NO_CHANGE (to === from) → INVALID_TRANSITION (to or from "lent"; use
- * lendItem/returnItem) → INVALID_TRANSITION (!canTransition) → VALIDATION_FAILED (reason).
- * Quantity and location are unchanged.
+ * @remarks
+ * Choosing a status operation:
+ * - Lend to someone: {@link lendItem}; get it back: {@link returnItem}. `changeStatus` rejects any
+ *   transition to or from `"lent"`.
+ * - Throw away / give away: {@link disposeItem} (same as `changeStatus` with `to: "disposed"`; terminal).
+ * - Anything else (`"lost"`, `"archived"`, back to `"active"`): `changeStatus`.
+ * - To dispose or archive a lent item, call {@link returnItem} first.
+ *
+ * Errors, in check order:
+ * 1. `NO_CHANGE`: `to === item.status`.
+ * 2. `INVALID_TRANSITION`: `to` or the current status is `"lent"`, or `!canTransition(from, to)`
+ *    (`details: { from, to }`). `"disposed"` items can never change.
+ * 3. `VALIDATION_FAILED`: `reason` longer than 2000 characters.
+ *
+ * On success: `item.status = to`; quantity and location are unchanged. `movement` is
+ * `{ type: "status_changed", from, to }` (no `loanId`). `ctx.clock.now()` and `ctx.ids.generate()` are each
+ * called once, only on success. `item` is not mutated. Next step: persist with {@link commitChange}.
+ *
+ * @param item - Current item.
+ * @param input - `to`: target status (not `"lent"`). `reason`: optional note (≤ 2000 chars).
+ * @param ctx - Clock and id generator.
+ * @returns `ok(StockChange)` or `err(DomainError)` with one of the codes above.
+ *
+ * @example
+ * ```ts
+ * const r = changeStatus(item, { to: "lost", reason: "not found at home" }, defaultContext);
+ * if (r.ok) await commitChange(store, r.value);
+ * ```
  */
 export function changeStatus(
   item: Item,
@@ -363,7 +539,31 @@ export function changeStatus(
   return ok({ item: { ...item, status: to, updatedAt: now }, movement });
 }
 
-/** `changeStatus(item, { to: "disposed", reason }, ctx)`. Quantity is unchanged. */
+/**
+ * Marks the item as disposed (thrown away, sold, given away). `"disposed"` is terminal.
+ *
+ * @remarks
+ * Exactly `changeStatus(item, { to: "disposed", reason }, ctx)`, so it has the same errors and check order:
+ * `NO_CHANGE` (already disposed) → `INVALID_TRANSITION` (item is `"lent"`; call {@link returnItem} first)
+ * → `VALIDATION_FAILED` (`reason` > 2000 chars). Allowed from `"active"`, `"lost"` and `"archived"`.
+ *
+ * Quantity and location are unchanged (use {@link consume} instead to just use up stock).
+ * The item is kept, not deleted; afterwards no stock operation succeeds on it.
+ * `ctx.clock.now()` and `ctx.ids.generate()` are each called once, only on success. `item` is not mutated.
+ * Next step: persist with {@link commitChange}.
+ *
+ * @param item - Current item; not `"lent"` or `"disposed"`.
+ * @param input - `reason`: optional note (≤ 2000 chars).
+ * @param ctx - Clock and id generator.
+ * @returns `ok(StockChange)` with a `"status_changed"` movement to `"disposed"`, or `err(DomainError)`.
+ * @see {@link changeStatus}
+ *
+ * @example
+ * ```ts
+ * const r = disposeItem(item, { reason: "broken" }, defaultContext);
+ * if (r.ok) await commitChange(store, r.value);
+ * ```
+ */
 export function disposeItem(
   item: Item,
   input: { reason?: string },
@@ -376,15 +576,42 @@ export function disposeItem(
 // loans
 
 /**
- * Lends an active item: creates a Loan and sets the item to "lent".
+ * Lends an active item to `borrower`: creates a new open {@link Loan} and sets the item status to `"lent"`.
  *
- * Check order: INVALID_TRANSITION (status not "active") → VALIDATION_FAILED (borrower/dueAt/notes
- * checked against LoanSchema's fields, then reason) — all before any clock/id call. The built loan is
- * then validated by the full LoanSchema (VALIDATION_FAILED, e.g. if the injected clock/ids produce
- * invalid values). The stored borrower is the trimmed value produced by the schema.
+ * @remarks
+ * Errors, in check order:
+ * 1. `INVALID_TRANSITION`: `item.status !== "active"` (note: not `ITEM_NOT_ACTIVE`; `details: { from, to: "lent" }`).
+ * 2. `VALIDATION_FAILED`: `borrower` blank or > 200 chars after trimming, `dueAt` not a
+ *    `toISOString()` timestamp, or `notes` > 2000 chars.
+ * 3. `VALIDATION_FAILED`: `reason` longer than 2000 characters.
+ * 4. `VALIDATION_FAILED`: the built loan fails `LoanSchema` (only if the injected clock/ids return invalid
+ *    values). This is the one check that runs after `ctx.clock.now()` / `ctx.ids.generate()` were called.
  *
- * The loan id is generated before the movement id. lentAt = updatedAt = movement.at = now.
- * `dueAt` is not compared with lentAt (a past due date is accepted).
+ * On success: `loan` is `{ id, itemId: item.id, borrower (trimmed), dueAt?, notes?, lentAt: now }` with no
+ * `returnedAt`. `item.status = "lent"`. `movement` is `{ type: "status_changed", from: "active", to: "lent",
+ * loanId: loan.id }`. `lentAt === item.updatedAt === movement.at`. `ctx.clock.now()` is called once and
+ * `ctx.ids.generate()` twice (loan id first, then movement id). `item` is not mutated.
+ * `dueAt` is not compared with `lentAt` (a past due date is accepted).
+ *
+ * Next step: persist with {@link commitChange} (it saves item, movement and loan). Keep the loan id:
+ * the item can only be returned with {@link returnItem} and that loan. While lent, quantity operations,
+ * {@link moveItem}, {@link changeStatus} and {@link disposeItem} all fail.
+ *
+ * @param item - Current item; must be `"active"`.
+ * @param input - `borrower`: free-text name (required). `dueAt`: optional due timestamp
+ *   (`Date.prototype.toISOString()` format). `notes`: stored on the loan. `reason`: stored on the movement.
+ * @param ctx - Clock and id generator.
+ * @returns `ok(LoanChange)` or `err(DomainError)` with one of the codes above.
+ * @see {@link overdueLoans}, {@link activeLoans}
+ *
+ * @example
+ * ```ts
+ * const r = lendItem(item, { borrower: "Sato", dueAt: "2026-02-01T00:00:00.000Z" }, defaultContext);
+ * if (r.ok) {
+ *   await commitChange(store, r.value);
+ *   const loanId = r.value.loan.id; // needed later for returnItem
+ * }
+ * ```
  */
 export function lendItem(
   item: Item,
@@ -433,10 +660,33 @@ export function lendItem(
 }
 
 /**
- * Returns a lent item: closes the loan (returnedAt = now) and sets the item to "active".
+ * Takes back a lent item: closes `loan` (`returnedAt = now`) and sets the item status back to `"active"`.
  *
- * Check order: INVALID_TRANSITION (item not "lent") → LOAN_MISMATCH (loan.itemId !== item.id, or
- * loan already returned) → VALIDATION_FAILED (reason).
+ * @remarks
+ * Find the open loan with `activeLoans(await store.loans.list((l) => l.itemId === item.id))`.
+ *
+ * Errors, in check order:
+ * 1. `INVALID_TRANSITION`: `item.status !== "lent"` (`details: { from, to: "active" }`).
+ * 2. `LOAN_MISMATCH`: `loan.itemId !== item.id`, or `loan.returnedAt` is already set.
+ * 3. `VALIDATION_FAILED`: `reason` longer than 2000 characters.
+ *
+ * On success: `loan` is a copy with `returnedAt: now`; `item.status = "active"`; `movement` is
+ * `{ type: "status_changed", from: "lent", to: "active", loanId: loan.id }`. `ctx.clock.now()` and
+ * `ctx.ids.generate()` are each called once, only on success. `item` and `loan` are not mutated.
+ * Next step: persist with {@link commitChange} (it overwrites the stored loan).
+ *
+ * @param item - Current item; must be `"lent"`.
+ * @param loan - The item's open loan (same `itemId`, no `returnedAt`).
+ * @param input - `reason`: optional note (≤ 2000 chars) stored on the movement.
+ * @param ctx - Clock and id generator.
+ * @returns `ok(LoanChange)` or `err(DomainError)` with one of the codes above.
+ * @see {@link lendItem}
+ *
+ * @example
+ * ```ts
+ * const r = returnItem(lentItem, loan, {}, defaultContext);
+ * if (r.ok) await commitChange(store, r.value);
+ * ```
  */
 export function returnItem(
   item: Item,

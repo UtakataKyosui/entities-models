@@ -11,17 +11,24 @@ import {
 
 /**
  * Criteria for {@link filterItems}. All present criteria are combined with AND.
- * Absent criteria and empty arrays are ignored.
+ *
+ * @remarks
+ * Absent criteria and empty arrays are ignored (an empty `status: []` matches everything, not nothing).
+ * There is no default status filter: disposed/lost/archived items are included unless you pass `status`.
  */
 export type ItemFilter = {
   /** A single status or a list; the item's status must be one of them. */
   readonly status?: ItemStatus | readonly ItemStatus[];
   /**
    * `item.categoryId` must be in the list (exact membership; an item without a category never matches).
-   * To include subcategories, expand the list first with `getDescendantIds` from tree.
+   * Subcategories are NOT included: expand the list first with {@link getDescendantIds}
+   * (`[id, ...getDescendantIds(categories, id)]`).
    */
   readonly categoryIds?: readonly CategoryId[];
-  /** `item.locationId` must be in the list (exact membership; an item without a location never matches). */
+  /**
+   * `item.locationId` must be in the list (exact membership; an item without a location never matches).
+   * Child locations are NOT included: expand with {@link getDescendantIds} like `categoryIds`.
+   */
   readonly locationIds?: readonly LocationId[];
   /** The item must have ALL of these tags. */
   readonly tagIds?: readonly TagId[];
@@ -78,8 +85,30 @@ function matchesTerms(item: Item, terms: readonly string[]): boolean {
 }
 
 /**
- * Returns the items that match every present criterion of `filter`, in their original order.
- * Absent criteria and empty arrays are ignored. `items` is not mutated.
+ * Returns the items that match every present criterion of `filter` (AND), in their original order.
+ *
+ * @remarks
+ * Use `filterItems` for structured criteria (status, category, location, tags, quantity range, expiry),
+ * optionally combined with `text`. Use {@link searchItems} when you only have a free-text query.
+ * `filter.text` behaves exactly like `searchItems`.
+ *
+ * Absent criteria and empty arrays are ignored. `categoryIds` / `locationIds` are exact matches;
+ * expand them with {@link getDescendantIds} to include subtrees. Returns a new array; `items` is not mutated.
+ * Sort the result with {@link sortItems} if needed.
+ *
+ * @param items - Items to filter (typically `await store.items.list()`).
+ * @param filter - Criteria; see {@link ItemFilter}.
+ * @returns Matching items in input order.
+ *
+ * @example
+ * ```ts
+ * const food = asCategoryId("cat-food");
+ * const inFood = filterItems(items, {
+ *   status: "active",
+ *   categoryIds: [food, ...getDescendantIds(categories, food)],
+ *   text: "milk",
+ * });
+ * ```
  */
 export function filterItems(
   items: readonly Item[],
@@ -145,23 +174,40 @@ export function filterItems(
 }
 
 /**
- * Full-text search. The query is NFKC-normalized, lower-cased and split on whitespace
- * (including the full-width space U+3000, which NFKC turns into a normal space).
- * Every term must be a substring of the item's name, description, notes, unit, purchase.store
- * or a string attribute value (numbers and booleans are not searched), normalized the same way.
- * An empty or blank query returns all items. Original order is kept. `items` is not mutated.
+ * Free-text search over items (AND of whitespace-separated terms, case- and width-insensitive substring match).
+ *
+ * @remarks
+ * The query is NFKC-normalized, lower-cased and split on whitespace (including the full-width space
+ * U+3000, which NFKC turns into a normal space). Every term must be a substring of the item's name,
+ * description, notes, unit, purchase.store or a string attribute value (numbers and booleans are not
+ * searched), normalized the same way. A term never matches across two fields. Category, location and tag
+ * names are not searched (items only hold their ids). No ranking: original order is kept.
+ *
+ * An empty or blank query returns all items. Statuses are not filtered. Returns a new array; `items` is
+ * not mutated. To combine with structured criteria use {@link filterItems} with `text`.
+ *
+ * @param items - Items to search.
+ * @param query - User input, e.g. `"ＵＳＢ ケーブル"` (matches "usb" and "ケーブル").
+ * @returns Matching items in input order.
+ *
+ * @example
+ * ```ts
+ * const hits = searchItems(items, "usb cable");
+ * ```
  */
 export function searchItems(items: readonly Item[], query: string): Item[] {
   const terms = toTerms(query);
   return items.filter((item) => matchesTerms(item, terms));
 }
 
+/** Item field used by {@link sortItems}. */
 export type ItemSortKey =
   | "name"
   | "quantity"
   | "createdAt"
   | "updatedAt"
   | "expiresAt";
+/** Sort direction for {@link sortItems}. Default `"asc"`. */
 export type SortOrder = "asc" | "desc";
 
 function compareIds(a: Item, b: Item): number {
@@ -173,12 +219,25 @@ function compareStrings(a: string, b: string): number {
 }
 
 /**
- * Returns a new sorted array; `items` is not mutated. The sort is stable.
- * "name" uses `localeCompare(b, "ja", { numeric: true, sensitivity: "base" })`; timestamps and
- * `expiresAt` compare as strings (their fixed formats make that chronological).
- * Items without `expiresAt` always sort LAST, for both orders.
- * Ties are broken by id ascending (plain string comparison) for BOTH orders: `order` reverses
- * only the key comparison, not the tie-break.
+ * Returns a new array of `items` sorted by `key`; `items` is not mutated.
+ *
+ * @remarks
+ * - `"name"` uses `localeCompare(b, "ja", { numeric: true, sensitivity: "base" })` ("item 2" before "item 10").
+ * - `createdAt`, `updatedAt` and `expiresAt` compare as strings (their fixed formats make that chronological).
+ * - Items without `expiresAt` always sort LAST, for both orders.
+ * - Ties are broken by id ascending (plain string comparison) for BOTH orders: `order` reverses only
+ *   the key comparison, not the tie-break. The result is deterministic.
+ *
+ * @param items - Items to sort.
+ * @param key - Field to sort by.
+ * @param order - `"asc"` (default) or `"desc"`.
+ * @returns A new sorted array.
+ *
+ * @example
+ * ```ts
+ * const soonestFirst = sortItems(items, "expiresAt");
+ * const newestFirst = sortItems(items, "createdAt", "desc");
+ * ```
  */
 export function sortItems(
   items: readonly Item[],
@@ -218,8 +277,22 @@ export function sortItems(
 }
 
 /**
- * Groups items by `keyOf`. Keys are compared with Map semantics (SameValueZero).
- * Map keys and each group keep the insertion order of first occurrence.
+ * Groups items by the key returned from `keyOf`.
+ *
+ * @remarks
+ * Keys are compared with Map semantics (SameValueZero), so return primitives (strings, `null`), not
+ * freshly built objects. Map keys keep the order of first occurrence; each group keeps input order.
+ * Only keys that occur are present. `items` is not mutated.
+ * Prefer {@link groupByCategory}, {@link groupByLocation} or {@link groupByStatus} for those fields.
+ *
+ * @param items - Items to group.
+ * @param keyOf - Returns the group key of an item.
+ * @returns A new `Map` from key to items.
+ *
+ * @example
+ * ```ts
+ * const byUnit = groupBy(items, (item) => item.unit ?? null);
+ * ```
  */
 export function groupBy<K>(
   items: readonly Item[],
@@ -235,21 +308,52 @@ export function groupBy<K>(
   return groups;
 }
 
-/** Groups by `categoryId`; `null` = no category. */
+/**
+ * Groups items by `categoryId`; the `null` key holds items without a category.
+ *
+ * @remarks
+ * Exact category only (no roll-up into parent categories). Only categories that occur are present.
+ * Combine with {@link buildTree} to show counts per tree node.
+ *
+ * @param items - Items to group.
+ * @returns A new `Map`, keys in order of first occurrence.
+ */
 export function groupByCategory(
   items: readonly Item[],
 ): Map<CategoryId | null, Item[]> {
   return groupBy(items, (item) => item.categoryId ?? null);
 }
 
-/** Groups by `locationId`; `null` = no location. */
+/**
+ * Groups items by `locationId`; the `null` key holds items without a location.
+ *
+ * @remarks
+ * Exact location only (no roll-up into parent locations). Only locations that occur are present.
+ *
+ * @param items - Items to group.
+ * @returns A new `Map`, keys in order of first occurrence.
+ */
 export function groupByLocation(
   items: readonly Item[],
 ): Map<LocationId | null, Item[]> {
   return groupBy(items, (item) => item.locationId ?? null);
 }
 
-/** Every status key is present (empty array when no item has it), in `ITEM_STATUSES` order. */
+/**
+ * Groups items by status into a record that always has every status key.
+ *
+ * @remarks
+ * Keys are in `ITEM_STATUSES` order; a status no item has maps to `[]`, so indexing never yields
+ * `undefined`. Each group keeps input order.
+ *
+ * @param items - Items to group.
+ * @returns A new record from status to items.
+ *
+ * @example
+ * ```ts
+ * const counts = Object.entries(groupByStatus(items)).map(([status, list]) => [status, list.length]);
+ * ```
+ */
 export function groupByStatus(
   items: readonly Item[],
 ): Record<ItemStatus, Item[]> {
@@ -266,11 +370,28 @@ function utcDateOf(now: Timestamp): string {
 }
 
 /**
- * Items with `expiresAt` ≤ (UTC date of `now` + `days`), including already expired ones,
- * whose status is not "disposed" or "lost". Items without `expiresAt` are excluded.
- * Sorted by `expiresAt` ascending (stable: equal dates keep their original order).
- * `days` is added as whole days in UTC (a fractional part is effectively truncated toward the
- * earlier date; negative values move the limit into the past). A non-finite `days` returns [].
+ * Items that expire on or before (UTC date of `now` + `days`), INCLUDING already expired ones.
+ *
+ * @remarks
+ * Use `expiringWithin` for an "expiring soon" list that should also show what is already past;
+ * use {@link expired} for only the past ones. To get "soon but not yet expired", subtract `expired(...)`.
+ *
+ * Rules: `expiresAt ≤ limit` where `limit` is a `YYYY-MM-DD` date. Items without `expiresAt` and items with
+ * status `"disposed"` or `"lost"` are excluded (`"active"`, `"lent"`, `"archived"` are included).
+ * `days` is added as whole days in UTC (fractions are floored; negative values move the limit into the
+ * past). A non-finite `days` returns `[]`. Dates are UTC: near midnight the local calendar day may differ.
+ *
+ * Sorted by `expiresAt` ascending (stable: equal dates keep input order). `items` is not mutated.
+ *
+ * @param items - Items to check.
+ * @param days - Look-ahead in days; `0` means "today or earlier".
+ * @param now - Current timestamp (e.g. `ctx.clock.now()`).
+ * @returns Matching items, soonest first.
+ *
+ * @example
+ * ```ts
+ * const soon = expiringWithin(items, 7, defaultContext.clock.now());
+ * ```
  */
 export function expiringWithin(
   items: readonly Item[],
@@ -293,8 +414,22 @@ export function expiringWithin(
 }
 
 /**
- * Items with `expiresAt` < UTC date of `now` (an item expiring today is not expired yet),
- * excluding status "disposed" and "lost". Original order is kept.
+ * Items whose `expiresAt` date is strictly before the UTC date of `now`.
+ *
+ * @remarks
+ * An item expiring today is not expired yet (it is included by `expiringWithin(items, 0, now)`).
+ * Items without `expiresAt` and items with status `"disposed"` or `"lost"` are excluded.
+ * Original order is kept (unlike {@link expiringWithin}, not sorted). `items` is not mutated.
+ *
+ * @param items - Items to check.
+ * @param now - Current timestamp (e.g. `ctx.clock.now()`).
+ * @returns Expired items in input order.
+ * @see {@link expiringWithin}
+ *
+ * @example
+ * ```ts
+ * const past = expired(items, "2026-01-01T09:00:00.000Z"); // expiresAt ≤ "2025-12-31"
+ * ```
  */
 export function expired(items: readonly Item[], now: Timestamp): Item[] {
   const today = utcDateOf(now);
@@ -307,9 +442,22 @@ export function expired(items: readonly Item[], now: Timestamp): Item[] {
 }
 
 /**
- * Active items with `quantity` ≤ (`item.minQuantity` ?? `defaultThreshold`).
- * An item's own `minQuantity` (even 0) takes precedence. Items with no threshold are excluded.
- * Original order is kept.
+ * Active items that need restocking: `quantity ≤ (item.minQuantity ?? defaultThreshold)`.
+ *
+ * @remarks
+ * The comparison is inclusive (quantity equal to the threshold counts as low). An item's own
+ * `minQuantity` (even `0`) takes precedence over `defaultThreshold`. Items with neither threshold are
+ * excluded, so without `defaultThreshold` only items that set `minQuantity` can appear. Only status
+ * `"active"` is considered. Original order is kept. `items` is not mutated.
+ *
+ * @param items - Items to check.
+ * @param defaultThreshold - Threshold for items without `minQuantity`; omit to check only those that have one.
+ * @returns Low-stock items in input order.
+ *
+ * @example
+ * ```ts
+ * const toBuy = lowStock(items, 1); // quantity ≤ 1 unless the item sets minQuantity
+ * ```
  */
 export function lowStock(
   items: readonly Item[],
@@ -322,21 +470,56 @@ export function lowStock(
   });
 }
 
-/** Sum of `quantity` over all items, regardless of unit or status. 0 for an empty list. */
+/**
+ * Sum of `quantity` over all items. `0` for an empty list.
+ *
+ * @remarks
+ * Units and statuses are ignored, so filter first (e.g. {@link filterItems} by status) and only sum items
+ * that share a unit. Plain floating-point addition.
+ *
+ * @param items - Items to sum.
+ * @returns The total quantity.
+ */
 export function totalQuantity(items: readonly Item[]): number {
   let total = 0;
   for (const item of items) total += item.quantity;
   return total;
 }
 
-/** Loans without `returnedAt`. Original order is kept. */
+/**
+ * Open loans: those without `returnedAt` (the item has not been returned yet).
+ *
+ * @remarks
+ * Use it to find the loan to pass to {@link returnItem}. Original order is kept; `loans` is not mutated.
+ *
+ * @param loans - Loans to check (e.g. `await store.loans.list()`).
+ * @returns Open loans in input order.
+ *
+ * @example
+ * ```ts
+ * const [open] = activeLoans(await store.loans.list((l) => l.itemId === item.id));
+ * ```
+ */
 export function activeLoans(loans: readonly Loan[]): Loan[] {
   return loans.filter((loan) => loan.returnedAt === undefined);
 }
 
 /**
- * Active loans with `dueAt` < `now` (strictly; `dueAt === now` is not overdue).
- * A loan without `dueAt` is never overdue. Original order is kept.
+ * Open loans whose `dueAt` is strictly before `now`.
+ *
+ * @remarks
+ * `dueAt === now` is not overdue. A loan without `dueAt` is never overdue; returned loans are never
+ * overdue. Timestamps compare as strings, so `now` must be in `Date.prototype.toISOString()` format.
+ * Original order is kept; `loans` is not mutated.
+ *
+ * @param loans - Loans to check.
+ * @param now - Current timestamp (e.g. `ctx.clock.now()`).
+ * @returns Overdue loans in input order.
+ *
+ * @example
+ * ```ts
+ * const late = overdueLoans(await store.loans.list(), new Date().toISOString());
+ * ```
  */
 export function overdueLoans(loans: readonly Loan[], now: Timestamp): Loan[] {
   return loans.filter(
