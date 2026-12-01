@@ -10,7 +10,7 @@ import {
   parseItem,
   type Result,
   sequentialIdGenerator,
-} from "btsu/models";
+} from "@utakatakyosui/btsu/models";
 import * as Effect from "effect/Effect";
 import * as EffectResult from "effect/Result";
 import { describe, expect, expectTypeOf, it } from "vitest";

@@ -1,7 +1,7 @@
 import type { DomainError } from "./errors.js";
 
 /**
- * Outcome of a fallible operation. Functions in this entry point (and `btsu/core`)
+ * Outcome of a fallible operation. Functions in this entry point (and `@utakatakyosui/btsu/core`)
  * return a `Result` instead of throwing.
  *
  * @remarks
@@ -131,7 +131,7 @@ export function unwrapOr<T, U = T, E = unknown>(
  * @remarks
  * A resolved value becomes `ok(value)`. A rejection becomes `err(mapError(reason))`, or
  * `err(reason)` (typed `unknown`) when `mapError` is omitted. To turn a failed I/O call into a
- * {@link DomainError}, pass {@link sendFailed}; `persist` in `btsu/core` does this for you.
+ * {@link DomainError}, pass {@link sendFailed}; `persist` in `@utakatakyosui/btsu/core` does this for you.
  *
  * @param promise - The promise (or thenable) to settle.
  * @param mapError - Optional mapping from the rejection reason to the error value.

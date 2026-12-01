@@ -1,6 +1,6 @@
 /**
  * Pure domain logic for an item (belongings) management app (`belongings/core`).
- * Import types, schemas, ids, `Result`, `OpContext`, and entity factories from `btsu/models`.
+ * Import types, schemas, ids, `Result`, `OpContext`, and entity factories from `@utakatakyosui/btsu/models`.
  *
  * @remarks
  * Modules:
@@ -32,8 +32,8 @@
  *
  * @example
  * ```ts
- * import { consume, commitChange, createInMemoryStore } from "btsu/core";
- * import { createItem, defaultContext } from "btsu/models";
+ * import { consume, commitChange, createInMemoryStore } from "@utakatakyosui/btsu/core";
+ * import { createItem, defaultContext } from "@utakatakyosui/btsu/models";
  *
  * const store = createInMemoryStore();
  * const created = createItem({ name: "Milk", quantity: 2, unit: "pack" }, defaultContext);

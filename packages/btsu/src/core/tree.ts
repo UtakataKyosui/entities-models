@@ -8,7 +8,7 @@ import {
 } from "../models/index.js";
 
 /**
- * Minimal shape of a hierarchical entity; `Category` and `Location` from `btsu/models` satisfy it.
+ * Minimal shape of a hierarchical entity; `Category` and `Location` from `@utakatakyosui/btsu/models` satisfy it.
  *
  * @remarks
  * All tree functions are generic over `Id` and `T` and terminate on cyclic or dangling input. When `nodes`

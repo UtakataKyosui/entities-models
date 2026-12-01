@@ -215,7 +215,7 @@ function applyQuantity(
  *
  * @param item - Current item; must be `"active"`.
  * @param input - `delta`: finite, non-zero, may be negative. `reason`: optional note (≤ 2000 chars) copied to the movement.
- * @param ctx - Clock and id generator (e.g. `defaultContext` from `btsu/models`).
+ * @param ctx - Clock and id generator (e.g. `defaultContext` from `@utakatakyosui/btsu/models`).
  * @returns `ok(StockChange)` or `err(DomainError)` with one of the codes above.
  *
  * @example
