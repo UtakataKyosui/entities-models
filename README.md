@@ -263,8 +263,9 @@ Trusted Publishing はパッケージごとに npmjs.com で設定するため�
    - Workflow filename: `publish.yml`
    - Environment name: `npm`
    - Allowed actions: `npm publish` を許可する
-4. GitHub リポジトリの Settings → Actions → General で「Allow GitHub Actions to create and approve pull requests」を有効にする。
-5. リポジトリ変数 `NPM_PUBLISH` を `true` に設定する（`gh variable set NPM_PUBLISH --body true`）。未設定の間、ワークフローは version PR の作成だけを行い、公開はしない。
+4. GitHub リポジトリの Settings → Environments で Environment `npm` を作成する（publish ジョブが使う）。必要なら Deployment branches を `main` に制限する。
+5. GitHub リポジトリの Settings → Actions → General で「Allow GitHub Actions to create and approve pull requests」を有効にする。
+6. リポジトリ変数 `NPM_PUBLISH` を `true` に設定する（`gh variable set NPM_PUBLISH --body true`）。未設定の間、ワークフローは version PR の作成だけを行い、公開はしない。
 
 手動で公開する場合も必ず `pnpm publish -r` を使ってください。`core` の依存 `"@entities-models/models": "workspace:*"` を実際のバージョンに書き換えるのは pnpm（と Changesets）だけで、`npm publish` するとインストールできないパッケージが公開されます。
 
