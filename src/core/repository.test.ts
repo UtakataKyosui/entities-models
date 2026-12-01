@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   asItemId,
   asLoanId,
@@ -13,6 +13,7 @@ import {
   type ItemId,
   type Loan,
   LoanSchema,
+  type MovementId,
   type OpContext,
   type StockMovement,
   StockMovementSchema,
@@ -24,6 +25,7 @@ import {
   createInMemoryStore,
   getOrError,
   historyOf,
+  type InventoryStore,
 } from "./repository.js";
 
 const T0 = "2026-01-01T00:00:00.000Z";
@@ -396,6 +398,157 @@ describe("commitChange", () => {
     expect(change).toEqual(snapshot);
     (change.item as { name: string }).name = "Changed";
     expect((await store.items.get(item.id))?.name).toBe("Pen");
+  });
+});
+
+describe("in-memory transaction", () => {
+  it("commits and resolves with the callback's value", async () => {
+    const item = makeItem("Pen");
+    const store = createInMemoryStore();
+    const result = await store.transaction?.(async (tx) => {
+      await tx.items.save(item);
+      return 42;
+    });
+    expect(result).toBe(42);
+    expect(await store.items.list()).toEqual([item]);
+  });
+
+  it("restores every repository and order when the callback rejects", async () => {
+    const c = ctx();
+    const a = makeItem("A", c);
+    const b = makeItem("B", c);
+    const l = loan("loan-1", a.id);
+    const store = createInMemoryStore({ items: [a, b], loans: [l] });
+    const boom = new Error("boom");
+    await expect(
+      store.transaction?.(async (tx) => {
+        await tx.items.save({ ...a, name: "A2" });
+        await tx.items.delete(b.id);
+        await tx.items.save(makeItem("C", c));
+        await tx.loans.delete(l.id);
+        await tx.movements.save(movement("mv-1", a.id, T0));
+        throw boom;
+      }),
+    ).rejects.toBe(boom);
+    expect(await store.items.list()).toEqual([a, b]);
+    expect(await store.loans.list()).toEqual([l]);
+    expect(await store.movements.list()).toEqual([]);
+  });
+
+  it("restores only the inner snapshot when a nested transaction rejects", async () => {
+    const c = ctx();
+    const a = makeItem("A", c);
+    const b = makeItem("B", c);
+    const store = createInMemoryStore();
+    await store.transaction?.(async (tx) => {
+      await tx.items.save(a);
+      await tx
+        .transaction?.(async (inner) => {
+          await inner.items.save(b);
+          throw new Error("inner");
+        })
+        .catch(() => undefined);
+    });
+    expect(await store.items.list()).toEqual([a]);
+  });
+});
+
+describe("commitChange with a transaction", () => {
+  it("rolls back the item write when the movement save fails", async () => {
+    const item = makeItem("Pen");
+    const store = createInMemoryStore({ items: [item] });
+    const boom = new Error("movement write failed");
+    vi.spyOn(store.movements, "save").mockRejectedValueOnce(boom);
+    await expect(
+      commitChange(store, {
+        item: { ...item, quantity: 99 },
+        movement: movement("mv-1", item.id, T0),
+      }),
+    ).rejects.toBe(boom);
+    expect(await store.items.get(item.id)).toEqual(item);
+    expect(await store.movements.list()).toEqual([]);
+  });
+
+  it("rolls back the item and movement writes when the loan save fails", async () => {
+    const item = makeItem("Pen");
+    const store = createInMemoryStore({ items: [item] });
+    const boom = new Error("loan write failed");
+    vi.spyOn(store.loans, "save").mockRejectedValueOnce(boom);
+    await expect(
+      commitChange(store, {
+        item: { ...item, status: "lent" },
+        movement: movement("mv-1", item.id, T0),
+        loan: loan("loan-1", item.id),
+      }),
+    ).rejects.toBe(boom);
+    expect(await store.items.get(item.id)).toEqual(item);
+    expect(await store.movements.list()).toEqual([]);
+    expect(await store.loans.list()).toEqual([]);
+  });
+
+  it("writes through the transaction-scoped store, not the outer one", async () => {
+    const item = makeItem("Pen");
+    const inner = createInMemoryStore();
+    const outer = createInMemoryStore();
+    const store: InventoryStore = {
+      ...outer,
+      transaction: vi.fn((fn) => fn(inner)) as NonNullable<
+        InventoryStore["transaction"]
+      >,
+    };
+    const m = movement("mv-1", item.id, T0);
+    await commitChange(store, { item, movement: m });
+    expect(store.transaction).toHaveBeenCalledTimes(1);
+    expect(await inner.items.list()).toEqual([item]);
+    expect(await inner.movements.list()).toEqual([m]);
+    expect(await outer.items.list()).toEqual([]);
+    expect(await outer.movements.list()).toEqual([]);
+  });
+
+  it("a spread store with a replaced repository writes to the replacement", async () => {
+    const item = makeItem("Pen");
+    const custom = createInMemoryRepository<StockMovement, MovementId>();
+    const base = createInMemoryStore();
+    const store: InventoryStore = { ...base, movements: custom };
+    const m = movement("mv-1", item.id, T0);
+    await commitChange(store, { item, movement: m });
+    expect(await custom.list()).toEqual([m]);
+    expect(await base.movements.list()).toEqual([]);
+    expect(await base.items.list()).toEqual([item]);
+  });
+
+  it("a spread store rolls back built-in repositories when a replacement fails", async () => {
+    const item = makeItem("Pen");
+    const boom = new Error("custom movement write failed");
+    const custom = createInMemoryRepository<StockMovement, MovementId>();
+    vi.spyOn(custom, "save").mockRejectedValueOnce(boom);
+    const base = createInMemoryStore({ items: [item] });
+    const store: InventoryStore = { ...base, movements: custom };
+    await expect(
+      commitChange(store, {
+        item: { ...item, quantity: 99 },
+        movement: movement("mv-1", item.id, T0),
+      }),
+    ).rejects.toBe(boom);
+    expect(await base.items.get(item.id)).toEqual(item);
+  });
+
+  it("without a transaction, keeps earlier writes when a later save fails", async () => {
+    const item = makeItem("Pen");
+    const { transaction: _omit, ...store } = createInMemoryStore({
+      items: [item],
+    });
+    const boom = new Error("movement write failed");
+    vi.spyOn(store.movements, "save").mockRejectedValueOnce(boom);
+    const updated: Item = { ...item, quantity: 99 };
+    await expect(
+      commitChange(store, {
+        item: updated,
+        movement: movement("mv-1", item.id, T0),
+      }),
+    ).rejects.toBe(boom);
+    expect(await store.items.get(item.id)).toEqual(updated);
+    expect(await store.movements.list()).toEqual([]);
   });
 });
 

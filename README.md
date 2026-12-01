@@ -181,6 +181,16 @@ console.log(tree, path, inKitchen);
 
 `Repository<T, Id>` は `get` / `list` / `save`（upsert）/ `delete` を持つ非同期インターフェースです。`createInMemoryStore` はその Map 実装で、IndexedDB やサーバーに保存したい場合は同じインターフェースを実装して `InventoryStore` を組み立てます。
 
+`InventoryStore` には任意で `transaction(fn)` を持たせられます。あると `commitChange` は書き込みをすべて `store.transaction((tx) => ...)` の中で `tx` に対して行い、途中で失敗すればまとめてロールバックされます。`fn` が受け取る `tx` は、書き込みをそのトランザクションに流すストアです。`createInMemoryStore` はスナップショットと復元でこれを実装しています。
+
+```ts
+// DB のトランザクション API に合わせた例（storeFor は自前の関数）
+const store: InventoryStore = {
+  ...storeFor(db),
+  transaction: (fn) => db.transaction((trx) => fn(storeFor(trx))),
+};
+```
+
 ```ts
 import { createInMemoryStore, getOrError } from "entities-models/core";
 import { asItemId } from "entities-models";
@@ -203,7 +213,7 @@ if (!found.ok) {
 
 ## 注意点
 
-- **`commitChange` はトランザクションではありません。** item → movement → loan の順に 1 件ずつ保存します。独自リポジトリが途中で失敗しても、それまでの書き込みはロールバックされません。
+- **`commitChange` のロールバックは `store.transaction` があるときだけです。** item → movement → loan の順に 1 件ずつ保存します。`transaction` がない独自ストアでは、途中で失敗してもそれまでの書き込みはロールバックされません。`createInMemoryStore` の `transaction` はストア全体のスナップショットを戻すだけなので、実行中にほかの処理が書いた内容も失敗時に巻き戻ります。
 - **貸出中の品目に `disposeItem` を呼ぶと `INVALID_TRANSITION` になります。** 先に `returnItem` で返却してください。
 - **小数の数量は丸めません。** `0.1 + 0.2` のような浮動小数点誤差はそのまま残ります。
 - **ツリー関数に素の文字列リテラルの ID を渡すと型推論に失敗します。** `getDescendantIds(nodes, "c1")` のような呼び出しは通りません。`CategoryId` / `LocationId` などのブランド型 ID（`asCategoryId("c1")` など）を渡してください。
