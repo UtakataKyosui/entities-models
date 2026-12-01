@@ -16,6 +16,10 @@ export { parseWith };
  * Use this, not a cast, at every trust boundary. Unknown keys are stripped, names trimmed and the
  * result frozen. Explicit `undefined` in an optional field is rejected. No side effects.
  *
+ * Map API payloads or database rows to the {@link ItemSchema} shape before calling this function.
+ * For example, rename `created_at` to `createdAt`, convert a `Date` with `toISOString()`, and
+ * omit keys for optional fields when SQL `NULL` represents an unset value.
+ *
  * @param input - Untrusted data.
  * @returns `ok(item)` or `err(VALIDATION_FAILED)` with `details.issues`.
  *

@@ -112,6 +112,12 @@ export const ItemSchema = z
  * @remarks
  * Optional fields (`?`) are either present with a valid value or the key is absent; never `undefined`.
  *
+ * When an OpenAPI response exposes an `Item` directly, use {@link ItemSchema} to check the field
+ * types and constraints. The required fields are `id`, `name`, `tagIds`, `quantity`, `status`,
+ * `createdAt`, and `updatedAt`. Keep existing API contracts by mapping their payloads to this shape
+ * before validating them with {@link parseItem}. Use {@link CreateItemInput} as the target shape
+ * for creation requests so {@link createItem} can generate the ID and timestamps.
+ *
  * - `id` — {@link ItemId}.
  * - `name` — trimmed, 1..200 chars.
  * - `description?`, `notes?` — free text, ≤ 2000 chars.

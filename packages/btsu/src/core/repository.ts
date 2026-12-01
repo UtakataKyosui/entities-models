@@ -23,6 +23,10 @@ import { domainError, err, ok } from "../models/index.js";
  * is the reference implementation. Core operations never call a repository themselves: load entities,
  * call a pure function, then save the result (see {@link commitChange}).
  *
+ * With Drizzle ORM, keep the app's table definitions and map between rows and domain entities in
+ * the repository. Validate mapped rows with the corresponding entity parser from
+ * `@utakatakyosui/btsu/models` before returning them.
+ *
  * Contract expected by core and by the in-memory implementation: `save` is an upsert, `list` returns
  * insertion order, and a missing entity is `undefined` / `false`, not a rejection. Repositories do not
  * validate entities; validate untrusted data with the models `parse*` functions first.
@@ -148,6 +152,8 @@ export interface InventoryStore {
    * `transaction` of its own (nesting) is up to the implementation; core never nests.
    *
    * {@link createInMemoryStore} implements it with a snapshot and restore.
+   * With a callback-based Drizzle transaction, build the callback's store from the transaction
+   * client so each repository uses the same transaction.
    *
    * @param fn - Work to run in the transaction. Use only `tx` inside it, not the outer store.
    * @returns The value `fn` resolved with.
