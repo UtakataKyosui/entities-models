@@ -223,14 +223,39 @@ pnpm check:package # publint + attw（先に pnpm build が必要）
 
 `core` のテストと型チェックは、ビルド済みの `models`（`packages/models/dist`）を参照します。そのため先に `pnpm build` を実行してください。
 
-### 公開
+## リリース
 
-```sh
-pnpm -r build
-pnpm publish -r
-```
+バージョン管理と npm への公開は [Changesets](https://changesets.dev) と GitHub Actions（`.github/workflows/publish.yml`）で行います。2 つのパッケージは同じバージョンで揃えてリリースします。
 
-必ず `pnpm publish -r` を使ってください。`npm publish` は使えません。`core` の依存 `"@entities-models/models": "workspace:*"` を実際のバージョンに書き換えるのは pnpm だけです。`npm publish` すると、インストールできないパッケージが公開されます。
+1. 変更を含む PR で `pnpm changeset` を実行し、生成された `.changeset/*.md` をコミットする。
+2. PR が `main` にマージされると、Publish ワークフローが「chore: version packages」PR を作成・更新する（バージョン番号と CHANGELOG の更新）。
+3. その PR をマージすると、ビルド・型チェック・テスト・パッケージ検査の後に npm へ公開し、GitHub Release を作成する。
+
+公開は npm の [Trusted Publishing](https://docs.npmjs.com/trusted-publishers)（OIDC）で行うため、npm トークンは使いません。
+
+### 初回セットアップ
+
+Trusted Publishing はパッケージごとに npmjs.com で設定するため、初回だけ手動で公開します。
+
+1. npmjs.com で Organization `entities-models` を作成する（スコープ `@entities-models` の所有に必要）。
+2. ローカルで初回公開する。
+
+   ```sh
+   pnpm install
+   pnpm build
+   pnpm publish -r
+   ```
+
+3. 各パッケージ（`@entities-models/models`, `@entities-models/core`）の Settings → Trusted publishing で GitHub Actions を追加する。
+   - Organization or user: `UtakataKyosui`
+   - Repository: `entities-models`
+   - Workflow filename: `publish.yml`
+   - Environment name: `npm`
+   - Allowed actions: `npm publish` を許可する
+4. GitHub リポジトリの Settings → Actions → General で「Allow GitHub Actions to create and approve pull requests」を有効にする。
+5. リポジトリ変数 `NPM_PUBLISH` を `true` に設定する（`gh variable set NPM_PUBLISH --body true`）。未設定の間、ワークフローは version PR の作成だけを行い、公開はしない。
+
+手動で公開する場合も必ず `pnpm publish -r` を使ってください。`core` の依存 `"@entities-models/models": "workspace:*"` を実際のバージョンに書き換えるのは pnpm（と Changesets）だけで、`npm publish` するとインストールできないパッケージが公開されます。
 
 ## ライセンス
 
