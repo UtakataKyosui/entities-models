@@ -3,7 +3,7 @@
  *
  * @remarks
  * Only `VALIDATION_FAILED` is produced by this entry point (factories and parsers). The others are
- * produced by `entities-models/core`:
+ * produced by `entities-models/core` (`SEND_FAILED` also by `entities-models/effect`):
  *
  * - `VALIDATION_FAILED` — schema/parse failure; `details.issues` holds the zod issues.
  * - `NOT_FOUND` — repository or tree lookup miss.
@@ -14,6 +14,9 @@
  * - `LOAN_MISMATCH` — the loan belongs to another item, or is already returned.
  * - `NO_CHANGE` — the operation would not change anything (same quantity, location, status or parent).
  * - `CYCLE_DETECTED` — a tree reparent would create a cycle.
+ * - `SEND_FAILED` — the injected `send` function of `persist` (`entities-models/core`) or
+ *   `persistEffect` (`entities-models/effect`) threw or rejected; `details.cause` holds the
+ *   original thrown/rejected value. See {@link sendFailed}.
  */
 export type DomainErrorCode =
   | "VALIDATION_FAILED"
@@ -24,7 +27,8 @@ export type DomainErrorCode =
   | "ITEM_NOT_ACTIVE"
   | "LOAN_MISMATCH"
   | "NO_CHANGE"
-  | "CYCLE_DETECTED";
+  | "CYCLE_DETECTED"
+  | "SEND_FAILED";
 
 /**
  * The error type carried by a failed {@link Result}.
@@ -61,4 +65,27 @@ export function domainError(
   details?: Readonly<Record<string, unknown>>,
 ): DomainError {
   return details === undefined ? { code, message } : { code, message, details };
+}
+
+/**
+ * Builds a `SEND_FAILED` {@link DomainError} from whatever a `send` function threw or rejected with.
+ *
+ * @remarks
+ * The original value is kept as-is in `details.cause` (compare it by identity). `message` copies
+ * `cause.message` when `cause` is an `Error`, because an `Error` in `details` serializes to `{}`
+ * in JSON.
+ *
+ * @param cause - The thrown or rejected value.
+ * @returns `{ code: "SEND_FAILED", message, details: { cause } }`.
+ *
+ * @example
+ * ```ts
+ * const e = sendFailed(new Error("Network Error"));
+ * e.code; // "SEND_FAILED"
+ * e.message; // "send failed: Network Error"
+ * ```
+ */
+export function sendFailed(cause: unknown): DomainError {
+  const reason = cause instanceof Error ? cause.message : String(cause);
+  return domainError("SEND_FAILED", `send failed: ${reason}`, { cause });
 }

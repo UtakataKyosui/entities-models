@@ -72,34 +72,13 @@ export function createInMemoryRepository<
   T extends { readonly id: Id },
   Id extends string,
 >(initial?: Iterable<T>): Repository<T, Id> {
-  const map = new Map<Id, T>();
-  if (initial) {
-    for (const entity of initial) {
-      map.set(entity.id, structuredClone(entity));
-    }
-  }
-  return {
-    async get(id) {
-      const found = map.get(id);
-      return found === undefined ? undefined : structuredClone(found);
-    },
-    async list(predicate) {
-      const out: T[] = [];
-      for (const stored of map.values()) {
-        const copy = structuredClone(stored);
-        if (predicate === undefined || predicate(copy)) {
-          out.push(copy);
-        }
-      }
-      return out;
-    },
-    async save(entity) {
-      map.set(entity.id, structuredClone(entity));
-    },
-    async delete(id) {
-      return map.delete(id);
-    },
-  };
+  const {
+    get,
+    list,
+    save,
+    delete: remove,
+  } = createSnapshotRepository<T, Id>(initial);
+  return { get, list, save, delete: remove };
 }
 
 /**
@@ -158,6 +137,78 @@ export interface InventoryStore {
   readonly loans: Repository<Loan, LoanId>;
   /** Append-only history events; read per item with {@link historyOf}. */
   readonly movements: Repository<StockMovement, MovementId>;
+  /**
+   * Optional transaction boundary. When present, {@link commitChange} runs all of its writes inside it.
+   *
+   * @remarks
+   * Run `fn` with a transaction-scoped store `tx` and resolve with its result once the transaction has
+   * committed. If `fn` rejects, roll back every write made through `tx` and reject with the same error.
+   * `tx` may be this store itself when the backend tracks the transaction implicitly; otherwise return a
+   * store whose repositories route their reads and writes into the transaction. Whether `tx` exposes a
+   * `transaction` of its own (nesting) is up to the implementation; core never nests.
+   *
+   * {@link createInMemoryStore} implements it with a snapshot and restore.
+   *
+   * @param fn - Work to run in the transaction. Use only `tx` inside it, not the outer store.
+   * @returns The value `fn` resolved with.
+   *
+   * @example
+   * ```ts
+   * // Sketch for a SQL client with a callback-style transaction API.
+   * const store: InventoryStore = {
+   *   ...storeFor(db),
+   *   transaction: (fn) => db.transaction((trx) => fn(storeFor(trx))),
+   * };
+   * ```
+   */
+  transaction?<T>(fn: (tx: InventoryStore) => Promise<T>): Promise<T>;
+}
+
+/** Internal: a {@link Repository} plus snapshot/restore hooks used by the in-memory transaction. */
+interface SnapshotRepository<T extends { readonly id: Id }, Id extends string>
+  extends Repository<T, Id> {
+  snapshot(): () => void;
+}
+
+function createSnapshotRepository<
+  T extends { readonly id: Id },
+  Id extends string,
+>(initial?: Iterable<T>): SnapshotRepository<T, Id> {
+  let map = new Map<Id, T>();
+  if (initial) {
+    for (const entity of initial) {
+      map.set(entity.id, structuredClone(entity));
+    }
+  }
+  return {
+    async get(id) {
+      const found = map.get(id);
+      return found === undefined ? undefined : structuredClone(found);
+    },
+    async list(predicate) {
+      const out: T[] = [];
+      for (const stored of map.values()) {
+        const copy = structuredClone(stored);
+        if (predicate === undefined || predicate(copy)) {
+          out.push(copy);
+        }
+      }
+      return out;
+    },
+    async save(entity) {
+      map.set(entity.id, structuredClone(entity));
+    },
+    async delete(id) {
+      return map.delete(id);
+    },
+    snapshot() {
+      // Stored values are private clones that are replaced, never mutated, so a shallow copy suffices.
+      const saved = new Map(map);
+      return () => {
+        map = saved;
+      };
+    },
+  };
 }
 
 /**
@@ -165,6 +216,13 @@ export interface InventoryStore {
  *
  * @remarks
  * Each call returns a fresh store that shares no state with other stores. Seed data is not validated.
+ *
+ * The store has a {@link InventoryStore.transaction | transaction}: it snapshots all six repositories,
+ * runs `fn` with the store it was called on as `tx`, and restores the snapshot if `fn` rejects. The
+ * snapshot is whole-store and not isolated: writes made through the store by other code while `fn` is
+ * pending are also discarded on rollback, and are visible inside `fn`. Nested calls each take their own
+ * snapshot. If you spread the store and replace a repository (`{ ...store, movements: custom }`), writes
+ * go to the replacement, but only the six built-in repositories are rolled back.
  *
  * @param seed - Optional initial entities per repository.
  * @returns A new in-memory store.
@@ -182,18 +240,46 @@ export function createInMemoryStore(seed?: {
   loans?: Iterable<Loan>;
   movements?: Iterable<StockMovement>;
 }): InventoryStore {
-  return {
-    items: createInMemoryRepository<Item, ItemId>(seed?.items),
-    categories: createInMemoryRepository<Category, CategoryId>(
-      seed?.categories,
-    ),
-    locations: createInMemoryRepository<Location, LocationId>(seed?.locations),
-    tags: createInMemoryRepository<Tag, TagId>(seed?.tags),
-    loans: createInMemoryRepository<Loan, LoanId>(seed?.loans),
-    movements: createInMemoryRepository<StockMovement, MovementId>(
-      seed?.movements,
-    ),
+  const repos = [
+    createSnapshotRepository<Item, ItemId>(seed?.items),
+    createSnapshotRepository<Category, CategoryId>(seed?.categories),
+    createSnapshotRepository<Location, LocationId>(seed?.locations),
+    createSnapshotRepository<Tag, TagId>(seed?.tags),
+    createSnapshotRepository<Loan, LoanId>(seed?.loans),
+    createSnapshotRepository<StockMovement, MovementId>(seed?.movements),
+  ] as const;
+  const [items, categories, locations, tags, loans, movements] = repos;
+  const expose = <T extends { readonly id: Id }, Id extends string>(
+    r: Repository<T, Id>,
+  ): Repository<T, Id> => ({
+    get: r.get,
+    list: r.list,
+    save: r.save,
+    delete: r.delete,
+  });
+  const store: InventoryStore = {
+    items: expose(items),
+    categories: expose(categories),
+    locations: expose(locations),
+    tags: expose(tags),
+    loans: expose(loans),
+    movements: expose(movements),
+    async transaction(fn) {
+      // `this` is the object it was called on, so a spread copy with replaced repositories
+      // (`{ ...store, movements: custom }`) still writes to those replacements.
+      const tx: InventoryStore = this ?? store;
+      const restores = repos.map((r) => r.snapshot());
+      try {
+        return await fn(tx);
+      } catch (error) {
+        for (const restore of restores) {
+          restore();
+        }
+        throw error;
+      }
+    },
   };
+  return store;
 }
 
 /**
@@ -204,10 +290,12 @@ export function createInMemoryStore(seed?: {
  * `result.ok`. Writes run sequentially in this order: `store.items.save(item)`,
  * `store.movements.save(movement)`, then `store.loans.save(loan)` when `loan` is present.
  *
- * Not transactional: if a custom repository rejects midway, the promise rejects with that error and earlier
- * writes are not rolled back. Wrap it in your storage's transaction if you need atomicity. Saving a
- * movement whose id already exists overwrites it in place (upsert), so retrying the same change is safe.
- * With the in-memory store it never rejects.
+ * When `store.transaction` is defined, the writes run inside `store.transaction((tx) => ...)` against
+ * `tx`, so a rejection midway rolls back the earlier writes (the in-memory store does this). Without it,
+ * the writes go straight to `store` and are not rolled back: if a repository rejects midway, the promise
+ * rejects with that error and earlier writes remain. Either way the promise rejects with the repository's
+ * error. Saving a movement whose id already exists overwrites it in place (upsert), so retrying the same
+ * change is safe. With the in-memory repositories the writes never reject.
  *
  * @param store - Target store.
  * @param change - The `value` of an `ok` result from a stock operation.
@@ -220,6 +308,21 @@ export function createInMemoryStore(seed?: {
  * ```
  */
 export async function commitChange(
+  store: InventoryStore,
+  change: {
+    readonly item: Item;
+    readonly movement: StockMovement;
+    readonly loan?: Loan;
+  },
+): Promise<void> {
+  if (store.transaction !== undefined) {
+    await store.transaction((tx) => writeChange(tx, change));
+    return;
+  }
+  await writeChange(store, change);
+}
+
+async function writeChange(
   store: InventoryStore,
   change: {
     readonly item: Item;

@@ -20,7 +20,7 @@ import {
   TagIdSchema,
 } from "./ids.js";
 import type { Result } from "./result.js";
-import { parseWith } from "./validate.js";
+import { dropUndefined, parseWith } from "./validate.js";
 
 /**
  * All {@link ItemStatus} values, in a stable order (useful for UI pickers and exhaustive loops).
@@ -131,7 +131,10 @@ export const ItemSchema = z
  */
 export type Item = z.infer<typeof ItemSchema>;
 
-type OptionalItemFields = Partial<
+/** Optional keys that also accept an explicit `undefined`, which means "absent". */
+type OrUndefined<T> = { [K in keyof T]?: T[K] | undefined };
+
+type OptionalItemFields = OrUndefined<
   Pick<
     Item,
     | "description"
@@ -150,33 +153,50 @@ type OptionalItemFields = Partial<
  * Input for {@link createItem}: `name` plus any optional {@link Item} field.
  *
  * @remarks
- * `id`, `createdAt` and `updatedAt` are generated. To use a default, omit the key; passing
- * `undefined` (e.g. `quantity: undefined`) fails validation instead of falling back to the default.
+ * `id`, `createdAt` and `updatedAt` are generated. An explicit `undefined` means "absent", the same as
+ * omitting the key: `quantity: undefined` falls back to the default 1, and an optional field set to
+ * `undefined` is left out of the item.
  */
 export type CreateItemInput = OptionalItemFields & {
   /** Trimmed; 1..200 chars after trimming. */
   name: string;
   /** Default 1. */
-  quantity?: number;
+  quantity?: number | undefined;
   /** Default "active". */
-  status?: ItemStatus;
+  status?: ItemStatus | undefined;
   /** Default []. */
-  tagIds?: readonly TagId[];
+  tagIds?: readonly TagId[] | undefined;
 };
+
+/** Item fields supplied by the caller of {@link createItem} (everything except the generated ones). */
+const ItemInputSchema = ItemSchema.unwrap().omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+/** Item fields checked by {@link updateItem} before the clock is read (everything except `updatedAt`). */
+const ItemWithoutUpdatedAtSchema = ItemSchema.unwrap().omit({
+  updatedAt: true,
+});
 
 /**
  * Creates a new {@link Item} with a generated ID and timestamps.
  *
  * @remarks
  * - `id` = `asItemId(ctx.ids.generate())`; `createdAt` = `updatedAt` = one `ctx.clock.now()` call.
- * - Defaults: `quantity` 1, `status` `"active"`, `tagIds` `[]`.
- * - The result is validated by {@link ItemSchema}: names trimmed, unknown keys stripped, output frozen.
- * - Side effects: calls `ctx.ids.generate()` and `ctx.clock.now()` exactly once each, even when validation fails.
+ * - Defaults: `quantity` 1, `status` `"active"`, `tagIds` `[]`. Keys whose value is `undefined` are treated as
+ *   absent, so they fall back to the default (or are left out of the item).
+ * - The caller's fields are validated first. On failure `VALIDATION_FAILED` is returned and neither
+ *   `ctx.ids.generate()` nor `ctx.clock.now()` is called.
+ * - On success the item is validated by {@link ItemSchema}: names trimmed, unknown keys stripped, output frozen.
+ * - Side effects: calls `ctx.ids.generate()` and `ctx.clock.now()` exactly once each, only after the input is valid.
+ *   If the injected clock or ID generator returns an invalid value, `VALIDATION_FAILED` is returned after those calls.
  *
  * @param input - Item fields; see {@link CreateItemInput}.
  * @param ctx - Clock and ID source: {@link defaultContext} in apps, {@link fixedClock} + {@link sequentialIdGenerator} in tests.
  * @returns `ok(item)`, or `err` with code `VALIDATION_FAILED` (e.g. empty name, negative quantity,
- *   duplicate tagIds, explicit `undefined` field).
+ *   duplicate tagIds).
  *
  * @example
  * ```ts
@@ -188,13 +208,18 @@ export function createItem(
   input: CreateItemInput,
   ctx: OpContext,
 ): Result<Item> {
-  const id = asItemId(ctx.ids.generate());
-  const now = ctx.clock.now();
-  return parseWith(ItemSchema, {
+  const candidate = {
     quantity: 1,
     status: "active",
     tagIds: [],
-    ...input,
+    ...dropUndefined(input),
+  };
+  const checked = parseWith(ItemInputSchema, candidate);
+  if (!checked.ok) return checked;
+  const id = asItemId(ctx.ids.generate());
+  const now = ctx.clock.now();
+  return parseWith(ItemSchema, {
+    ...candidate,
     id,
     createdAt: now,
     updatedAt: now,
@@ -212,16 +237,16 @@ export function createItem(
  * which also emit a {@link StockMovement}.
  */
 export type ItemPatch = {
-  name?: string;
-  description?: string | null;
-  categoryId?: CategoryId | null;
-  tagIds?: readonly TagId[];
-  unit?: string | null;
-  minQuantity?: number | null;
-  purchase?: PurchaseInfo | null;
-  expiresAt?: IsoDate | null;
-  notes?: string | null;
-  attributes?: Attributes | null;
+  name?: string | undefined;
+  description?: string | null | undefined;
+  categoryId?: CategoryId | null | undefined;
+  tagIds?: readonly TagId[] | undefined;
+  unit?: string | null | undefined;
+  minQuantity?: number | null | undefined;
+  purchase?: PurchaseInfo | null | undefined;
+  expiresAt?: IsoDate | null | undefined;
+  notes?: string | null | undefined;
+  attributes?: Attributes | null | undefined;
 };
 
 const PATCH_KEYS = [
@@ -242,9 +267,10 @@ const PATCH_KEYS = [
  *
  * @remarks
  * - Per key: absent or `undefined` = keep; `null` = remove the key; a value = set (see {@link ItemPatch}).
- *   Note the asymmetry with {@link createItem}, where an explicit `undefined` fails validation.
+ *   {@link createItem} follows the same rule: an explicit `undefined` there means "absent" (use the default).
  * - Keys outside {@link ItemPatch} (e.g. `quantity`, `status`, `locationId`, `id`) are silently ignored.
- * - `updatedAt` = `ctx.clock.now()` (called once, even when validation fails); `createdAt` is kept.
+ * - The patched item is validated first. On failure `VALIDATION_FAILED` is returned and `ctx.clock.now()`
+ *   is not called. Otherwise `updatedAt` = `ctx.clock.now()` (called once); `createdAt` is kept.
  *   `ctx.ids` is not used.
  * - The result is validated by {@link ItemSchema}; `item` is not mutated.
  * - `updatedAt` changes even if the patch changes nothing; no `NO_CHANGE` error is returned.
@@ -272,6 +298,7 @@ export function updateItem(
     if (value === null) delete next[key];
     else if (value !== undefined) next[key] = value;
   }
-  next.updatedAt = ctx.clock.now();
-  return parseWith(ItemSchema, next);
+  const checked = parseWith(ItemWithoutUpdatedAtSchema, next);
+  if (!checked.ok) return checked;
+  return parseWith(ItemSchema, { ...next, updatedAt: ctx.clock.now() });
 }

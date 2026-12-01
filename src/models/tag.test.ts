@@ -41,11 +41,36 @@ describe("createTag", () => {
       },
     });
   });
-  it("returns VALIDATION_FAILED for a bad color", () => {
+  it("returns VALIDATION_FAILED for a bad color without calling clock or ids", () => {
+    const calls = { now: 0, ids: 0 };
     const r = createTag(
       { name: "x", color: "red" },
-      { clock: fixedClock(T), ids: sequentialIdGenerator() },
+      {
+        clock: {
+          now: () => {
+            calls.now += 1;
+            return T;
+          },
+        },
+        ids: {
+          generate: () => {
+            calls.ids += 1;
+            return "t";
+          },
+        },
+      },
     );
     expect(r.ok ? null : r.error.code).toBe("VALIDATION_FAILED");
+    expect(calls).toEqual({ now: 0, ids: 0 });
+  });
+  it("treats color: undefined as absent", () => {
+    const r = createTag(
+      { name: "fragile", color: undefined },
+      { clock: fixedClock(T), ids: sequentialIdGenerator("tag") },
+    );
+    expect(r).toEqual({
+      ok: true,
+      value: { id: "tag-1", name: "fragile", createdAt: T, updatedAt: T },
+    });
   });
 });

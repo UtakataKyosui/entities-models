@@ -38,3 +38,16 @@ export function parseWith<S extends z.ZodType>(
     }),
   );
 }
+
+/**
+ * Internal: returns a shallow copy of `input` without the keys whose value is `undefined`.
+ *
+ * @remarks
+ * Factories use it so that an explicit `undefined` means "absent" (falls back to the default), the same
+ * rule as `updateItem`, where an `undefined` patch value means "keep". Not re-exported from index.
+ */
+export function dropUndefined(input: object): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(input).filter(([, value]) => value !== undefined),
+  );
+}
