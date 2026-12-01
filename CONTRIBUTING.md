@@ -6,12 +6,12 @@
 pnpm install
 pnpm build
 pnpm typecheck
-pnpm test
+pnpm test         # ワークスペースのビルド後に実行
 pnpm lint         # biome check
 pnpm check:package # publint + attw（先に pnpm build が必要）
 ```
 
-ソースは `src/models`（`entities-models`）、`src/core`（`entities-models/core`）、`src/effect`（`entities-models/effect`）に分かれています。`src/core` と `src/effect` は `src/models` を相対パスで import します。`effect` を import してよいのは `src/effect` だけです。
+モデルとコアは `packages/btsu`、Effect 連携は `packages/effect` にあります。`pnpm build` は `btsu` をビルドしてから `btsu-effect` をビルドします。
 
 設計は [docs/design.md](docs/design.md)、未対応の課題は [docs/follow-ups.md](docs/follow-ups.md) にまとめています。
 
@@ -34,11 +34,13 @@ gh actions-lock
 2. PR が `main` にマージされると、Publish ワークフローが「chore: version packages」PR を作成・更新する（バージョン番号と CHANGELOG の更新）。
 3. その PR をマージすると、ビルド・型チェック・テスト・パッケージ検査の後に npm へ公開し、GitHub Release を作成する。
 
+片方だけを変更した場合は、Changeset でそのパッケージだけを選びます。公開ジョブは Changesets の公開プランに含まれるバージョンをパックして公開します。`btsu-effect` がサポートする `btsu` の範囲を超えるバージョン変更では、Changesets が `btsu-effect` の更新も計画に追加します。version PR には更新後のロックファイルも含まれます。
+
 公開は npm の [Trusted Publishing](https://docs.npmjs.com/trusted-publishers)（OIDC）で行うため、npm トークンは使いません。
 
 ### 初回セットアップ
 
-Trusted Publishing は公開済みのパッケージに対して npmjs.com で設定するため、初回だけ手動で公開します。
+Trusted Publishing は公開済みのパッケージごとに npmjs.com で設定します。初回公開するパッケージは、version PR のマージ後に手動で公開します。
 
 1. npm にログインする（`npm login`）。
 2. ローカルで初回公開する。
@@ -46,10 +48,13 @@ Trusted Publishing は公開済みのパッケージに対して npmjs.com で�
    ```sh
    pnpm install
    pnpm build
-   pnpm publish
+   pnpm --filter btsu publish
+   pnpm --filter btsu-effect publish
    ```
 
-3. npmjs.com の `entities-models` の Settings → Trusted publishing で GitHub Actions を追加する。
+   公開が必要なパッケージを上の依存順で実行してください。
+
+3. npmjs.com の各パッケージの Settings → Trusted publishing で GitHub Actions を追加する。
    - Organization or user: `UtakataKyosui`
    - Repository: `entities-models`
    - Workflow filename: `publish.yml`

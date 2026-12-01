@@ -1,21 +1,19 @@
 /**
  * Adapters between this package's {@link Result} and [Effect](https://effect.website) v4
- * (`entities-models/effect`).
+ * (`btsu-effect`).
  *
  * @remarks
- * Requires the optional peer dependency `effect` (`^4.1.7`). Only this entry point imports it; the
- * root entry point and `entities-models/core` never do, so apps that do not use Effect neither need
- * to install it nor bundle it.
+ * Requires `effect` (`^4.1.7`) and `btsu` as peer dependencies.
  *
  * - {@link toEffectResult} / {@link fromEffectResult} — convert to and from `effect/Result`.
  * - {@link toEffect} — lift a `Result` into `Effect<T, E>`.
- * - {@link persistEffect} — the Effect version of `persist` from `entities-models/core`.
+ * - {@link persistEffect} — the Effect version of `persist` from `btsu/core`.
  *
  * @example
  * ```ts
  * import { Effect } from "effect";
- * import { createItem, defaultContext, parseItem } from "entities-models";
- * import { persistEffect, toEffect } from "entities-models/effect";
+ * import { createItem, defaultContext, parseItem } from "btsu/models";
+ * import { persistEffect, toEffect } from "btsu-effect";
  *
  * const program = toEffect(createItem({ name: "Milk" }, defaultContext)).pipe(
  *   Effect.map((item) => item.name),
@@ -25,10 +23,11 @@
  *
  * @packageDocumentation
  */
+
+import { type PersistOptions, persist, type Send } from "btsu/core";
+import { type DomainError, err, ok, type Result } from "btsu/models";
 import * as Effect from "effect/Effect";
 import * as EffectResult from "effect/Result";
-import { type PersistOptions, persist, type Send } from "../core/persist.js";
-import { type DomainError, err, ok, type Result } from "../models/index.js";
 
 /**
  * Converts a {@link Result} into an `effect/Result` (`Result.succeed` / `Result.fail`).
@@ -93,7 +92,7 @@ export function toEffect<T, E = DomainError>(
 }
 
 /**
- * The Effect version of `persist` from `entities-models/core`: sends the success value of `result`
+ * The Effect version of `persist` from `btsu/core`: sends the success value of `result`
  * through `send` when the effect runs.
  *
  * @remarks

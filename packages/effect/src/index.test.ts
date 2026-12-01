@@ -1,6 +1,3 @@
-import * as Effect from "effect/Effect";
-import * as EffectResult from "effect/Result";
-import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   createItem,
   type DomainError,
@@ -13,7 +10,10 @@ import {
   parseItem,
   type Result,
   sequentialIdGenerator,
-} from "../models/index.js";
+} from "btsu/models";
+import * as Effect from "effect/Effect";
+import * as EffectResult from "effect/Result";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   fromEffectResult,
   persistEffect,

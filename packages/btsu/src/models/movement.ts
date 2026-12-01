@@ -99,7 +99,7 @@ export const StockMovementSchema = z.discriminatedUnion("type", [
   StatusChangedSchema,
 ]);
 /**
- * An append-only history event for one item, emitted by every `entities-models/core` stock operation
+ * An append-only history event for one item, emitted by every `btsu/core` stock operation
  * alongside the updated item. Store it; never edit or delete past movements.
  *
  * @remarks

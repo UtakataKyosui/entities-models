@@ -4,25 +4,25 @@ This document is the contract for tasks T2, T3a, T3b, T3c and T4 (see `docs/plan
 
 ## 0. Workspace rules
 
-- One npm package, `entities-models`, with two entry points: `src/models` → `entities-models` (`dist/index.mjs`) and `src/core` → `entities-models/core` (`dist/core.mjs`). ESM-only, built by tsdown; shared code is emitted as a common chunk.
-- Core imports models through the relative path `../models/index.js`. Core does not re-export models.
+- The pnpm workspace publishes two ESM packages built with tsdown. `packages/btsu` exposes models and core as `btsu/models` and `btsu/core`. `packages/effect` publishes `btsu-effect`.
+- Core imports the models within the base package. The adapter uses `btsu` and `effect` as peer dependencies.
 - Relative imports use the `.js` extension (`import { x } from "./result.js"`), as NodeNext resolution requires.
 - Test files sit next to the source (`foo.ts` → `foo.test.ts`) and use vitest (`import { describe, expect, it } from "vitest"`). Tests import the module under test directly (`./stock.js`), never through `index.ts`.
 - `tsconfig.base.json` sets `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `verbatimModuleSyntax`. Use `import type` for type-only imports.
 - Lint and format with Biome (`pnpm lint`, `pnpm format`): 2-space indent, double quotes.
-- Purity: no I/O and no global mutable state. Never call `Date.now()`, `new Date()` without an argument, or `crypto.randomUUID()` inside logic. Time and IDs come from the injected `Clock` and `IdGenerator`. Only the default implementations in `src/models/deps.ts` may call them.
+- Purity: no I/O and no global mutable state. Never call `Date.now()`, `new Date()` without an argument, or `crypto.randomUUID()` inside logic. Time and IDs come from the injected `Clock` and `IdGenerator`. Only the default implementations in `packages/btsu/src/models/deps.ts` may call them.
 
 ### File ownership
 
-| Task | Owns (may create/edit)                                                         | Must not touch               |
-| ---- | ------------------------------------------------------------------------------ | ---------------------------- |
-| T2   | everything under `src/models/` (incl. its `index.ts`)                          | core, package.json, tsconfig |
-| T3a  | `src/core/stock.ts`, `stock.test.ts`                                           | everything else              |
-| T3b  | `src/core/query.ts`, `query.test.ts`, `tree.ts`, `tree.test.ts`                | everything else              |
-| T3c  | `src/core/repository.ts`, `repository.test.ts`                                 | everything else              |
-| T4   | `src/core/index.ts` (re-export all modules), README, CI, package.json, configs | logic files (bug fixes only) |
+| Task | Owns (may create/edit)                                                                       | Must not touch               |
+| ---- | -------------------------------------------------------------------------------------------- | ---------------------------- |
+| T2   | everything under `packages/btsu/src/models/` (incl. its `index.ts`)                          | core, package.json, tsconfig |
+| T3a  | `packages/btsu/src/core/stock.ts`, `stock.test.ts`                                           | everything else              |
+| T3b  | `packages/btsu/src/core/query.ts`, `query.test.ts`, `tree.ts`, `tree.test.ts`                | everything else              |
+| T3c  | `packages/btsu/src/core/repository.ts`, `repository.test.ts`                                 | everything else              |
+| T4   | `packages/btsu/src/core/index.ts` (re-export all modules), README, CI, package.json, configs | logic files (bug fixes only) |
 
-G3 files import **only** from `../models/index.js` (plus their own file). They never import from each other. Everything shared lives in models.
+G3 modules share model types and helpers through `../models/index.js`.
 
 T2 removes the `MODELS_PACKAGE` placeholder. Core's placeholder `index.ts` does not depend on it.
 
@@ -50,7 +50,7 @@ T2 removes the `MODELS_PACKAGE` placeholder. Core's placeholder `index.ts` does 
 ### 2.1 File layout (T2)
 
 ```
-src/models/
+packages/btsu/src/models/
   ids.ts        // ID schemas, branded types, as*Id casts
   common.ts     // TimestampSchema, IsoDateSchema, MoneySchema, CurrencyCodeSchema, AttributeValueSchema, AttributesSchema
   result.ts     // Result, ok, err, isOk, isErr
