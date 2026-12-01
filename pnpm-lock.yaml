@@ -225,6 +225,15 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/kurashi:
+    dependencies:
+      '@utakatakyosui/btsu':
+        specifier: workspace:^
+        version: link:../btsu
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/utils-effect:
     dependencies:
       '@utakatakyosui/btsu':
