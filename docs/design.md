@@ -476,6 +476,8 @@ export interface InventoryStore {
   readonly tags: Repository<Tag, TagId>;
   readonly loans: Repository<Loan, LoanId>;
   readonly movements: Repository<StockMovement, MovementId>;
+  transaction?<T>(fn: (tx: InventoryStore) => Promise<T>): Promise<T>;
+  // Optional. commitChange runs its writes inside it against tx; a rejection rolls back all of them.
 }
 export function createInMemoryStore(seed?: {
   items?: Iterable<Item>;
@@ -485,6 +487,8 @@ export function createInMemoryStore(seed?: {
   loans?: Iterable<Loan>;
   movements?: Iterable<StockMovement>;
 }): InventoryStore;
+// Provides transaction via whole-store snapshot/restore (not isolated).
+// tx is the store it was called on; repositories replaced via spread are not snapshotted.
 
 export async function commitChange(
   store: InventoryStore,
@@ -495,6 +499,7 @@ export async function commitChange(
   },
 ): Promise<void>;
 // Saves the item, upserts the movement by id and saves the loan if present.
+// Runs inside store.transaction (writing to tx) when present; otherwise the writes are sequential with no rollback.
 // Retrying the same change is safe: the movement is not duplicated.
 // Structurally compatible with stock's StockChange and LoanChange without importing them.
 export async function historyOf(
