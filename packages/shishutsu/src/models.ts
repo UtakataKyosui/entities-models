@@ -73,8 +73,18 @@ const createFields = expensePlanFields.refine(datesInOrder, datesInOrderIssue);
  * Validates a complete {@link ExpensePlan} record. Parsed records are frozen.
  *
  * @remarks
- * `earliestDate` must not be after `deadline`. `purchase` is present exactly when
- * `status` is `"purchased"`.
+ * Required fields are `id`, `title`, `estimate`, `priority`, `status`, `createdAt`, and `updatedAt`.
+ * The ID is a non-empty string. Timestamps use UTC with a `Z` suffix and exactly three
+ * fractional digits. `title` and `category` are trimmed labels of 1–200 characters. Notes
+ * preserve whitespace and allow up to 2000 characters. `earliestDate`, `deadline`, and
+ * `purchase.date` are `YYYY-MM-DD` dates, and `earliestDate` must not be after `deadline`.
+ * Amounts are {@link DecimalMoney} values whose `amount` is a decimal string, normalized to
+ * its canonical form. `purchase` is present exactly when `status` is `"purchased"`.
+ * Omit unset optional fields; unknown keys are rejected.
+ *
+ * Match these constraints in OpenAPI response schemas that expose the plan directly, with
+ * amounts as strings. Use {@link CreateExpensePlanInput} and {@link ExpensePlanPatch} to model
+ * the corresponding request bodies.
  */
 export const ExpensePlanSchema = expensePlanFields
   .extend({
@@ -103,7 +113,17 @@ export type CreateExpensePlanInput = Readonly<
   }
 >;
 
-/** Validates external data against {@link ExpensePlanSchema}. */
+/**
+ * Validates external data against {@link ExpensePlanSchema}.
+ *
+ * @remarks
+ * Map API payloads and Drizzle rows to the plan shape first. Rename keys as needed, convert
+ * database `Date` values with `toISOString()`, read `numeric` amounts as strings, and omit
+ * optional keys whose SQL `NULL` means unset.
+ *
+ * @param input - Untrusted data in the expense plan record shape.
+ * @returns The parsed plan or a `VALIDATION_FAILED` error with `details.issues`.
+ */
 export function parseExpensePlan(input: unknown): Result<ExpensePlan> {
   return parseWith(ExpensePlanSchema, input);
 }
