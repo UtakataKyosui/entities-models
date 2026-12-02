@@ -1,17 +1,34 @@
 # 開発ガイド
 
-## 開発
+## 開発環境
+
+Node.js 22 以上と、ルートの `package.json` の `packageManager` で指定した pnpm を使います。Temporal を使う kurashi の全テストを実行する場合は、CI と同じ Node.js 26 を使用してください。
+
+パッケージ一覧と利用方法は [README.md](README.md#パッケージを選ぶ) を参照してください。
+
+## 開発と検証
 
 ```sh
 pnpm install
 pnpm build
 pnpm typecheck
-pnpm test
+pnpm test         # ワークスペースのビルド後に実行
 pnpm lint         # biome check
 pnpm check:package # publint + attw（先に pnpm build が必要）
 ```
 
-ソースは `src/models`（`entities-models`）、`src/core`（`entities-models/core`）、`src/effect`（`entities-models/effect`）に分かれています。`src/core` と `src/effect` は `src/models` を相対パスで import します。`effect` を import してよいのは `src/effect` だけです。
+`pnpm build` は依存先のパッケージを先にビルドします。コード変更時はビルド後にテスト・型チェック・lint を実行し、ビルド設定や公開 API の export を変更した場合は `pnpm check:package` も実行してください。
+
+特定のテストに絞る場合も、先にワークスペースをビルドします。
+
+```sh
+pnpm build
+pnpm exec vitest run packages/btsu/src/core/stock.test.ts
+```
+
+共通の型・関数・スキーマは `btsu` を含む各パッケージ内でも `@utakatakyosui/utils-core` から直接 import してください。`btsu` の再エクスポートは既存利用者との互換性のために維持しています。
+
+Temporal がない環境では kurashi の日付計算・操作テストをスキップし、未対応時のエラーを検証します。CI の Node.js 26 ジョブでは全テストを実行します。
 
 設計は [docs/design.md](docs/design.md)、未対応の課題は [docs/follow-ups.md](docs/follow-ups.md) にまとめています。
 
@@ -34,11 +51,13 @@ gh actions-lock
 2. PR が `main` にマージされると、Publish ワークフローが「chore: version packages」PR を作成・更新する（バージョン番号と CHANGELOG の更新）。
 3. その PR をマージすると、ビルド・型チェック・テスト・パッケージ検査の後に npm へ公開し、GitHub Release を作成する。
 
+Changeset では変更したパッケージを選びます。公開ジョブは Changesets の公開プランに含まれるバージョンをパックして公開します。version PR には更新後のロックファイルも含まれます。
+
 公開は npm の [Trusted Publishing](https://docs.npmjs.com/trusted-publishers)（OIDC）で行うため、npm トークンは使いません。
 
 ### 初回セットアップ
 
-Trusted Publishing は公開済みのパッケージに対して npmjs.com で設定するため、初回だけ手動で公開します。
+Trusted Publishing は公開済みのパッケージごとに npmjs.com で設定します。初回公開するパッケージは、version PR のマージ後に手動で公開します。
 
 1. npm にログインする（`npm login`）。
 2. ローカルで初回公開する。
@@ -46,10 +65,16 @@ Trusted Publishing は公開済みのパッケージに対して npmjs.com で�
    ```sh
    pnpm install
    pnpm build
-   pnpm publish
+   pnpm --filter @utakatakyosui/utils-core publish
+   pnpm --filter @utakatakyosui/btsu publish
+   pnpm --filter @utakatakyosui/huku publish
+   pnpm --filter @utakatakyosui/kurashi publish
+   pnpm --filter @utakatakyosui/utils-effect publish
    ```
 
-3. npmjs.com の `entities-models` の Settings → Trusted publishing で GitHub Actions を追加する。
+   公開が必要なパッケージを上の依存順で実行してください。
+
+3. npmjs.com の各パッケージの Settings → Trusted publishing で GitHub Actions を追加する。
    - Organization or user: `UtakataKyosui`
    - Repository: `entities-models`
    - Workflow filename: `publish.yml`

@@ -1,7 +1,8 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "lib": ["ES2023", "ESNext.Temporal"],
     "noEmit": true
   },
-  "include": ["src", "tsdown.config.ts"]
+  "include": ["packages/*/src", "packages/*/tsdown.config.ts"]
 }

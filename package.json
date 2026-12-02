@@ -1,87 +1,25 @@
 {
-  "name": "entities-models",
-  "version": "0.2.0",
-  "description": "Data models (zod schemas, entity types, factories) and pure domain logic (stock operations, queries, category/location trees, repository) for an item (belongings) management app",
-  "keywords": [
-    "inventory",
-    "item-management",
-    "belongings",
-    "domain-model",
-    "domain-logic",
-    "zod",
-    "schema",
-    "stock",
-    "repository",
-    "typescript"
-  ],
-  "license": "MIT",
-  "author": "UtakataKyosui",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/UtakataKyosui/entities-models.git"
-  },
-  "homepage": "https://github.com/UtakataKyosui/entities-models#readme",
-  "bugs": {
-    "url": "https://github.com/UtakataKyosui/entities-models/issues"
-  },
-  "type": "module",
-  "sideEffects": false,
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.mts",
-      "import": "./dist/index.mjs"
-    },
-    "./core": {
-      "types": "./dist/core.d.mts",
-      "import": "./dist/core.mjs"
-    },
-    "./effect": {
-      "types": "./dist/effect.d.mts",
-      "import": "./dist/effect.mjs"
-    },
-    "./package.json": "./package.json"
-  },
-  "main": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
-  "files": [
-    "dist"
-  ],
+  "name": "btsu-workspace",
+  "private": true,
   "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": ">=22"
   },
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
-  },
   "scripts": {
-    "build": "tsdown",
+    "build": "pnpm -r run build",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "check:package": "publint --strict && attw --pack . --profile esm-only",
-    "prepublishOnly": "pnpm run build",
+    "check:package": "pnpm -r run check:package",
     "changeset": "changeset",
-    "version-packages": "changeset version"
-  },
-  "dependencies": {
-    "zod": "^4.6.7"
-  },
-  "peerDependencies": {
-    "effect": "^4.1.7"
-  },
-  "peerDependenciesMeta": {
-    "effect": {
-      "optional": true
-    }
+    "version-packages": "changeset version && pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@biomejs/biome": "^2.6.9",
     "@changesets/cli": "^3.1.0",
     "@types/node": "^26.6.11",
-    "effect": "4.1.7",
     "publint": "^0.3.25",
     "tsdown": "^0.23.7",
     "typescript": "^7.0.2",

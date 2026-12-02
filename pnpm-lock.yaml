@@ -184,10 +184,6 @@ settings:
 importers:
 
   .:
-    dependencies:
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: ^0.18.5
@@ -201,9 +197,6 @@ importers:
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
-      effect:
-        specifier: 4.1.7
-        version: 4.1.7
       publint:
         specifier: ^0.3.25
         version: 0.3.25
@@ -219,6 +212,59 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(yaml@2.9.1))
+
+  packages/btsu:
+    dependencies:
+      '@utakatakyosui/utils-core':
+        specifier: workspace:^
+        version: link:../utils-core
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/huku:
+    dependencies:
+      '@utakatakyosui/utils-core':
+        specifier: workspace:^
+        version: link:../utils-core
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@utakatakyosui/btsu':
+        specifier: workspace:^
+        version: link:../btsu
+
+  packages/kurashi:
+    dependencies:
+      '@utakatakyosui/utils-core':
+        specifier: workspace:^
+        version: link:../utils-core
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/utils-core:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/utils-effect:
+    dependencies:
+      '@utakatakyosui/utils-core':
+        specifier: workspace:^
+        version: link:../utils-core
+    devDependencies:
+      '@utakatakyosui/btsu':
+        specifier: workspace:^
+        version: link:../btsu
+      '@utakatakyosui/huku':
+        specifier: workspace:^
+        version: link:../huku
+      effect:
+        specifier: 4.1.7
+        version: 4.1.7
 
 packages:
 

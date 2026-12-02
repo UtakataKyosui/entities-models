@@ -1,0 +1,61 @@
+{
+  "name": "@utakatakyosui/kurashi",
+  "version": "0.1.0",
+  "description": "Recurring household task models, validation, and Temporal-based scheduling",
+  "keywords": [
+    "household",
+    "tasks",
+    "recurrence",
+    "temporal",
+    "zod",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "UtakataKyosui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UtakataKyosui/entities-models.git",
+    "directory": "packages/kurashi"
+  },
+  "homepage": "https://github.com/UtakataKyosui/entities-models/tree/main/packages/kurashi#readme",
+  "bugs": {
+    "url": "https://github.com/UtakataKyosui/entities-models/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./models": {
+      "types": "./dist/models.d.mts",
+      "import": "./dist/models.mjs"
+    },
+    "./core": {
+      "types": "./dist/core.d.mts",
+      "import": "./dist/core.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsdown --tsconfig ../../tsconfig.json",
+    "check:package": "publint --strict && attw --pack . --profile esm-only"
+  },
+  "dependencies": {
+    "zod": "^4.6.7",
+    "@utakatakyosui/utils-core": "workspace:^"
+  }
+}

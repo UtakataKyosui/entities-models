@@ -7,7 +7,14 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!.changeset", "!**/CHANGELOG.md"]
+    "includes": [
+      "**",
+      "!.changeset",
+      "!**/CHANGELOG.md",
+      "!.agents/skills/pnpm",
+      "!.agents/skills/vitest",
+      "!.agents/skills/tsdown"
+    ]
   },
   "formatter": {
     "enabled": true,

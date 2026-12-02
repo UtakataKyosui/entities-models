@@ -1,30 +1,28 @@
-# Design contract
+# 設計と API の契約
 
-This document is the contract for tasks T2, T3a, T3b, T3c and T4 (see `docs/plan.md`). Implement **exactly** these names and signatures. If something is unspecified, choose the simplest behavior and document it in a JSDoc comment. Do not add public API beyond what is listed here without a strong reason.
+ワークスペース全体の設計原則と、btsu のモデル・コア API の契約をまとめます。共通 API の実装は utils-core にあります。各パッケージの利用方法は [ルートの README](../README.md#パッケージを選ぶ)、開発・検証手順は [CONTRIBUTING.md](../CONTRIBUTING.md) を参照してください。初期のタスク分割は [実装計画（履歴）](plan.md) に残しています。
+
+## パッケージの責務
+
+| パッケージ     | 責務                                                                 |
+| -------------- | -------------------------------------------------------------------- |
+| `utils-core`   | Result・エラー・検証・共通スキーマ・時刻・ID・永続化・汎用リポジトリ |
+| `btsu`         | 持ち物のモデル、在庫・貸出操作、検索・ツリー、InventoryStore         |
+| `huku`         | 服のモデル、作成・編集・絞り込み                                     |
+| `kurashi`      | 定期タスクのモデル、Temporal による繰り返し計算、状態と履歴          |
+| `utils-effect` | 共通 Result と Effect v4 の相互変換、Effect による永続化             |
+
+ドメインパッケージと Effect アダプターは `utils-core` に依存します。Effect の依存はアダプター内に閉じ、純粋なモデルパッケージには持ち込みません。
 
 ## 0. Workspace rules
 
-- One npm package, `entities-models`, with two entry points: `src/models` → `entities-models` (`dist/index.mjs`) and `src/core` → `entities-models/core` (`dist/core.mjs`). ESM-only, built by tsdown; shared code is emitted as a common chunk.
-- Core imports models through the relative path `../models/index.js`. Core does not re-export models.
+- The pnpm workspace publishes ESM packages built with tsdown. `packages/btsu`, `packages/huku` and `packages/kurashi` expose domain models and core logic. `packages/utils-effect` publishes the shared Effect adapters as `@utakatakyosui/utils-effect`.
+- Shared results, errors, schemas, validation, contexts, persistence and generic repositories live in `packages/utils-core`. All domain packages and the Effect adapter depend on `@utakatakyosui/utils-core`; only the adapter requires `effect` as a peer dependency. Other domain packages have no runtime dependency on `btsu`. Existing shared exports from `btsu/models` and `btsu/core` remain compatible re-exports. Inventory stores and stock operations stay in `btsu`.
 - Relative imports use the `.js` extension (`import { x } from "./result.js"`), as NodeNext resolution requires.
 - Test files sit next to the source (`foo.ts` → `foo.test.ts`) and use vitest (`import { describe, expect, it } from "vitest"`). Tests import the module under test directly (`./stock.js`), never through `index.ts`.
 - `tsconfig.base.json` sets `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `verbatimModuleSyntax`. Use `import type` for type-only imports.
 - Lint and format with Biome (`pnpm lint`, `pnpm format`): 2-space indent, double quotes.
-- Purity: no I/O and no global mutable state. Never call `Date.now()`, `new Date()` without an argument, or `crypto.randomUUID()` inside logic. Time and IDs come from the injected `Clock` and `IdGenerator`. Only the default implementations in `src/models/deps.ts` may call them.
-
-### File ownership
-
-| Task | Owns (may create/edit)                                                         | Must not touch               |
-| ---- | ------------------------------------------------------------------------------ | ---------------------------- |
-| T2   | everything under `src/models/` (incl. its `index.ts`)                          | core, package.json, tsconfig |
-| T3a  | `src/core/stock.ts`, `stock.test.ts`                                           | everything else              |
-| T3b  | `src/core/query.ts`, `query.test.ts`, `tree.ts`, `tree.test.ts`                | everything else              |
-| T3c  | `src/core/repository.ts`, `repository.test.ts`                                 | everything else              |
-| T4   | `src/core/index.ts` (re-export all modules), README, CI, package.json, configs | logic files (bug fixes only) |
-
-G3 files import **only** from `../models/index.js` (plus their own file). They never import from each other. Everything shared lives in models.
-
-T2 removes the `MODELS_PACKAGE` placeholder. Core's placeholder `index.ts` does not depend on it.
+- Purity: no I/O and no global mutable state. Never call `Date.now()`, `new Date()` without an argument, or `crypto.randomUUID()` inside logic. Time and IDs come from the injected `Clock` and `IdGenerator`. Only the default implementations in `packages/utils-core/src/deps.ts` may call them.
 
 ---
 
@@ -50,7 +48,7 @@ T2 removes the `MODELS_PACKAGE` placeholder. Core's placeholder `index.ts` does 
 ### 2.1 File layout (T2)
 
 ```
-src/models/
+packages/btsu/src/models/
   ids.ts        // ID schemas, branded types, as*Id casts
   common.ts     // TimestampSchema, IsoDateSchema, MoneySchema, CurrencyCodeSchema, AttributeValueSchema, AttributesSchema
   result.ts     // Result, ok, err, isOk, isErr
@@ -63,7 +61,7 @@ src/models/
   loan.ts       // LoanSchema, Loan
   movement.ts   // StockMovementSchema (+ variants), StockMovement
   parse.ts      // parseWith + parseItem/parseCategory/...
-  validate.ts   // internal: parseWith implementation (factories import it here to avoid a parse.ts import cycle); re-exported by parse.ts
+  validate.ts   // internal aliases for the shared validation helpers from utils-core
   index.ts      // re-exports everything above
   *.test.ts
 ```
@@ -270,7 +268,7 @@ Loans and movements are created only by core/stock. They have no public factory.
 
 ## 3. core package
 
-### 3.1 core/stock.ts (T3a): stock and lifecycle operations
+### 3.1 core/stock.ts: stock and lifecycle operations
 
 All operations are pure and have the shape `(item, input, ctx: OpContext) => Result<Change>`.
 
@@ -331,7 +329,7 @@ export function returnItem(item: Item, loan: Loan, input: { reason?: string }, c
 //   loan.returnedAt = now. Item becomes "active". Movement: status_changed lent→active with loanId.
 ```
 
-### 3.2 core/query.ts (T3b): filter, search, sort, aggregate
+### 3.2 core/query.ts: filter, search, sort, aggregate
 
 All functions are pure. Input arrays are never mutated. Each returns a new array or map.
 
@@ -402,7 +400,7 @@ export function activeLoans(loans: readonly Loan[]): Loan[]; // no returnedAt
 export function overdueLoans(loans: readonly Loan[], now: Timestamp): Loan[]; // active and dueAt < now
 ```
 
-### 3.3 core/tree.ts (T3b): Category and Location hierarchy
+### 3.3 core/tree.ts: Category and Location hierarchy
 
 Generic over any node with `id`, an optional `parentId` and `name`. Every function must terminate on cyclic or dangling input: track visited ids.
 
@@ -451,7 +449,7 @@ export function reparent<
 // Same parent → NO_CHANGE. null removes the parentId key. updatedAt = now. Returns only the updated node.
 ```
 
-### 3.4 core/repository.ts (T3c): persistence port and in-memory implementation
+### 3.4 core/repository.ts: persistence port and in-memory implementation
 
 ```ts
 export interface Repository<T extends { readonly id: Id }, Id extends string> {
@@ -511,7 +509,7 @@ export async function historyOf(
 // Movements for the item, sorted by `at` ascending, then by insertion order.
 ```
 
-### 3.5 core/index.ts (T4)
+### 3.5 core/index.ts
 
 ```ts
 export * from "./stock.js";
@@ -520,7 +518,7 @@ export * from "./tree.js";
 export * from "./repository.js";
 ```
 
-Core does not re-export models. Consumers install both packages.
+Models and core are entry points of the same `@utakatakyosui/btsu` package. Import models from `@utakatakyosui/btsu/models` (or the package root), and domain operations from `@utakatakyosui/btsu/core`. Core also exports `persist` and generic repository helpers for compatibility; new shared imports should use `@utakatakyosui/utils-core` directly.
 
 ---
 
