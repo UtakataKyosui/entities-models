@@ -6,7 +6,12 @@ import {
 } from "@utakatakyosui/utils-core";
 import { Decimal } from "decimal.js";
 import { z } from "zod";
-import { DecimalAmountSchema, type DecimalMoney } from "./decimal.js";
+import { type Asset, AssetSchema } from "./asset.js";
+import {
+  addDecimalAmounts,
+  DecimalAmountSchema,
+  type DecimalMoney,
+} from "./decimal.js";
 import type { ExpensePlan } from "./models.js";
 import { cumulativePlannedTotals } from "./totals.js";
 
@@ -115,7 +120,10 @@ function monthsNeeded(
  * are never converted.
  *
  * Exact decimal arithmetic is used. Invalid `startMonth` or funds, or duplicate currencies in
- * `funds`, yield `VALIDATION_FAILED`, as do invalid plan estimates. Outputs are frozen.
+ * `funds`, yield `VALIDATION_FAILED`, as do invalid plan estimates. Funds are validated with
+ * {@link AvailableFundsSchema}, so totals from {@link availableFundsFromAssets} above its digit
+ * limits are rejected; use {@link suggestPurchaseMonthsFromAssets} for registered assets.
+ * Outputs are frozen.
  *
  * @param plans - Expense plans; only `"planned"` ones are included in the result.
  * @param funds - At most one entry per currency.
@@ -130,13 +138,97 @@ export function suggestPurchaseMonths(
   if (!start.ok) return start;
   const checkedFunds = parseWith(AvailableFundsListSchema, funds);
   if (!checkedFunds.ok) return checkedFunds;
+  return suggestFromValidatedFunds(plans, checkedFunds.value, start.value);
+}
+
+const AssetListSchema = z.array(AssetSchema).readonly();
+
+/**
+ * Totals the registered assets that may pay for planned expenses, one entry per currency.
+ *
+ * @remarks
+ * Every asset is validated against {@link AssetSchema}; an invalid one yields
+ * `VALIDATION_FAILED` with the array index in the issue path. Assets with
+ * `usableForPurchases: false` are ignored, so a currency held only in such assets gets no
+ * entry. `balance` is the exact sum of the balances and `monthlySavings` the sum of the
+ * `monthlyContribution` amounts (`"0"` when none is set). Entries are sorted by currency
+ * code, and the list and entries are frozen.
+ *
+ * Sums may exceed the 15 integer digits of {@link AvailableFundsSchema}, which
+ * {@link suggestPurchaseMonths} then rejects. {@link suggestPurchaseMonthsFromAssets} accepts
+ * them.
+ */
+export function availableFundsFromAssets(
+  assets: readonly Asset[],
+): Result<readonly AvailableFunds[]> {
+  const checked = parseWith(AssetListSchema, assets);
+  if (!checked.ok) return checked;
+  const totals = new Map<string, { balance: string; monthlySavings: string }>();
+  for (const asset of checked.value) {
+    if (!asset.usableForPurchases) continue;
+    const { currency } = asset.balance;
+    const current = totals.get(currency) ?? {
+      balance: "0",
+      monthlySavings: "0",
+    };
+    totals.set(currency, {
+      balance: addDecimalAmounts(current.balance, asset.balance.amount),
+      monthlySavings: addDecimalAmounts(
+        current.monthlySavings,
+        asset.monthlyContribution?.amount ?? "0",
+      ),
+    });
+  }
+  return ok(
+    Object.freeze(
+      [...totals]
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([currency, total]) => Object.freeze({ currency, ...total })),
+    ),
+  );
+}
+
+/**
+ * Suggests purchase months from registered assets: {@link availableFundsFromAssets}
+ * followed by the same estimate as {@link suggestPurchaseMonths}.
+ *
+ * @remarks
+ * Invalid `startMonth`, assets or plan estimates yield `VALIDATION_FAILED`. Per-currency
+ * totals of assets are used as they are, even when they exceed the digit limits of
+ * {@link AvailableFundsSchema}. Outputs are frozen.
+ *
+ * @param plans - Expense plans; only `"planned"` ones are included in the result.
+ * @param assets - Registered assets; those with `usableForPurchases: false` are ignored.
+ * @param startMonth - The current month (`YYYY-MM`), supplied by the caller.
+ */
+export function suggestPurchaseMonthsFromAssets(
+  plans: readonly ExpensePlan[],
+  assets: readonly Asset[],
+  startMonth: YearMonth,
+): Result<readonly PurchaseSuggestion[]> {
+  const start = parseWith(YearMonthSchema, startMonth);
+  if (!start.ok) return start;
+  const funds = availableFundsFromAssets(assets);
+  if (!funds.ok) return funds;
+  return suggestFromValidatedFunds(plans, funds.value, start.value);
+}
+
+/**
+ * Shared estimate for already validated funds. Fund amounts are canonical decimal strings
+ * but may exceed the schema's digit limits.
+ */
+function suggestFromValidatedFunds(
+  plans: readonly ExpensePlan[],
+  funds: readonly AvailableFunds[],
+  startMonth: YearMonth,
+): Result<readonly PurchaseSuggestion[]> {
   const cumulative = cumulativePlannedTotals(plans);
   if (!cumulative.ok) return cumulative;
 
   const fundsByCurrency = new Map(
-    checkedFunds.value.map((entry) => [entry.currency, entry]),
+    funds.map((entry) => [entry.currency, entry]),
   );
-  const startIndex = monthIndex(start.value);
+  const startIndex = monthIndex(startMonth);
 
   const suggest = (
     plan: ExpensePlan,

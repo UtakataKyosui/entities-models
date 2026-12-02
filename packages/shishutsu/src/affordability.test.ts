@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   type AvailableFunds,
   AvailableFundsSchema,
+  availableFundsFromAssets,
   suggestPurchaseMonths,
+  suggestPurchaseMonthsFromAssets,
   YearMonthSchema,
 } from "./affordability.js";
+import { type Asset, type CreateAssetInput, createAsset } from "./asset.js";
 import { cancelExpensePlan, markExpensePurchased } from "./core.js";
 import {
   type CreateExpensePlanInput,
@@ -280,5 +283,261 @@ describe("suggestPurchaseMonths", () => {
       ok: true,
       value: [],
     });
+  });
+});
+
+function assets(...inputs: CreateAssetInput[]): Asset[] {
+  const ctx = { clock: fixedClock(at), ids: sequentialIdGenerator("asset") };
+  return inputs.map((input) => unwrap(createAsset(input, ctx)));
+}
+
+describe("availableFundsFromAssets", () => {
+  it("sums usable assets per currency, sorted by currency code", () => {
+    const list = assets(
+      {
+        name: "普通預金",
+        kind: "bank",
+        balance: usd("100.25"),
+        monthlyContribution: usd("10.1"),
+      },
+      {
+        name: "財布",
+        kind: "cash",
+        balance: yen("12000"),
+      },
+      {
+        name: "積立口座",
+        kind: "bank",
+        balance: yen("300000"),
+        monthlyContribution: yen("20000"),
+      },
+      {
+        name: "証券口座",
+        kind: "investment",
+        balance: usd("0.15"),
+        monthlyContribution: usd("0.2"),
+      },
+    );
+    const funds = unwrap(availableFundsFromAssets(list));
+    expect(funds).toEqual([
+      { currency: "JPY", balance: "312000", monthlySavings: "20000" },
+      { currency: "USD", balance: "100.4", monthlySavings: "10.3" },
+    ]);
+    expect(Object.isFrozen(funds)).toBe(true);
+    expect(Object.isFrozen(funds[0])).toBe(true);
+  });
+
+  it("ignores assets not usable for purchases", () => {
+    const list = assets(
+      { name: "財布", kind: "cash", balance: yen("5000") },
+      {
+        name: "生活防衛資金",
+        kind: "bank",
+        balance: yen("1000000"),
+        monthlyContribution: yen("10000"),
+        usableForPurchases: false,
+      },
+      {
+        name: "外貨預金",
+        kind: "bank",
+        balance: usd("300"),
+        usableForPurchases: false,
+      },
+    );
+    expect(unwrap(availableFundsFromAssets(list))).toEqual([
+      { currency: "JPY", balance: "5000", monthlySavings: "0" },
+    ]);
+  });
+
+  it("reports zero savings when no asset has a contribution", () => {
+    const list = assets(
+      { name: "財布", kind: "cash", balance: yen("1000") },
+      { name: "へそくり", kind: "other", balance: yen("2000") },
+    );
+    expect(unwrap(availableFundsFromAssets(list))).toEqual([
+      { currency: "JPY", balance: "3000", monthlySavings: "0" },
+    ]);
+    expect(availableFundsFromAssets([])).toEqual({ ok: true, value: [] });
+  });
+
+  it("rejects invalid assets with their index in the issue path", () => {
+    const [asset] = assets({
+      name: "財布",
+      kind: "cash",
+      balance: yen("1"),
+    }) as [Asset];
+    const broken = {
+      ...asset,
+      monthlyContribution: usd("1"),
+    } as Asset;
+    expect(availableFundsFromAssets([asset, broken])).toMatchObject({
+      ok: false,
+      error: {
+        code: "VALIDATION_FAILED",
+        details: {
+          issues: [
+            expect.objectContaining({
+              path: [1, "monthlyContribution", "currency"],
+            }),
+          ],
+        },
+      },
+    });
+  });
+});
+
+describe("suggestPurchaseMonthsFromAssets", () => {
+  it("suggests months from registered assets, including deadlines and missing funds", () => {
+    const list = plans(
+      { title: "冷蔵庫", estimate: yen("100000"), priority: "high" },
+      {
+        title: "洗濯機",
+        estimate: yen("60000"),
+        deadline: "2026-08-31",
+      },
+      { title: "本", estimate: usd("30") },
+    );
+    const registered = assets(
+      { name: "財布", kind: "cash", balance: yen("20000") },
+      {
+        name: "普通預金",
+        kind: "bank",
+        balance: yen("70000"),
+        monthlyContribution: yen("15000"),
+      },
+      {
+        name: "積立",
+        kind: "investment",
+        balance: yen("0"),
+        monthlyContribution: yen("5000"),
+      },
+      {
+        name: "生活防衛資金",
+        kind: "bank",
+        balance: yen("1000000"),
+        usableForPurchases: false,
+      },
+      {
+        name: "外貨預金",
+        kind: "bank",
+        balance: usd("500"),
+        usableForPurchases: false,
+      },
+    );
+    // Funds: 90000 + 20000/month. Shortfalls: 10000 → 1 month, 70000 → 4 months.
+    const result = unwrap(
+      suggestPurchaseMonthsFromAssets(list, registered, "2026-04"),
+    );
+    expect(
+      result.map(
+        ({ plan, cumulative, suggestedMonth, reason, meetsDeadline }) => [
+          plan.title,
+          cumulative.amount,
+          suggestedMonth,
+          reason,
+          meetsDeadline,
+        ],
+      ),
+    ).toEqual([
+      ["冷蔵庫", "100000", "2026-05", "affordable", null],
+      ["洗濯機", "160000", "2026-08", "affordable", true],
+      ["本", "30", null, "no_funds", null],
+    ]);
+    expect(Object.isFrozen(result)).toBe(true);
+    expect(
+      suggestPurchaseMonthsFromAssets(list, registered, "2026-04"),
+    ).toEqual(
+      suggestPurchaseMonths(
+        list,
+        unwrap(availableFundsFromAssets(registered)),
+        "2026-04",
+      ),
+    );
+  });
+
+  it("uses exact decimal sums of assets", () => {
+    const list = plans({ title: "切手", estimate: usd("0.6") });
+    const registered = assets(
+      {
+        name: "A",
+        kind: "cash",
+        balance: usd("0.1"),
+        monthlyContribution: usd("0.1"),
+      },
+      {
+        name: "B",
+        kind: "bank",
+        balance: usd("0.2"),
+        monthlyContribution: usd("0.2"),
+      },
+    );
+    // Shortfall 0.3 ÷ savings 0.3 → exactly 1 month.
+    expect(
+      unwrap(suggestPurchaseMonthsFromAssets(list, registered, "2026-04")),
+    ).toMatchObject([{ suggestedMonth: "2026-05", reason: "affordable" }]);
+  });
+
+  it("accepts totals above the AvailableFundsSchema digit limits", () => {
+    const list = plans({ title: "島", estimate: yen("999999999999999") });
+    const registered = assets(
+      {
+        name: "A",
+        kind: "bank",
+        balance: yen("999999999999999.5"),
+        monthlyContribution: yen("999999999999999"),
+      },
+      {
+        name: "B",
+        kind: "investment",
+        balance: yen("999999999999999.5"),
+        monthlyContribution: yen("999999999999999"),
+      },
+    );
+    const funds = unwrap(availableFundsFromAssets(registered));
+    expect(funds).toEqual([
+      {
+        currency: "JPY",
+        balance: "1999999999999999",
+        monthlySavings: "1999999999999998",
+      },
+    ]);
+    expect(suggestPurchaseMonths(list, funds, "2026-04")).toMatchObject({
+      ok: false,
+      error: { code: "VALIDATION_FAILED" },
+    });
+    expect(
+      unwrap(suggestPurchaseMonthsFromAssets(list, registered, "2026-04")),
+    ).toMatchObject([{ suggestedMonth: "2026-04", reason: "affordable" }]);
+
+    const bigger = plans(
+      { title: "島", estimate: yen("999999999999999"), priority: "high" },
+      { title: "船", estimate: yen("999999999999999") },
+      { title: "城", estimate: yen("999999999999999") },
+    );
+    // Cumulative 2999999999999997 − balance 1999999999999999 → 1 month of savings.
+    expect(
+      unwrap(
+        suggestPurchaseMonthsFromAssets(bigger, registered, "2026-04"),
+      ).map(({ suggestedMonth }) => suggestedMonth),
+    ).toEqual(["2026-04", "2026-04", "2026-05"]);
+  });
+
+  it("rejects an invalid start month or invalid assets", () => {
+    const list = plans({ title: "冷蔵庫", estimate: yen("1000") });
+    const registered = assets({
+      name: "財布",
+      kind: "cash",
+      balance: yen("1"),
+    });
+    expect(
+      suggestPurchaseMonthsFromAssets(list, registered, "2026-13"),
+    ).toMatchObject({ ok: false, error: { code: "VALIDATION_FAILED" } });
+    expect(
+      suggestPurchaseMonthsFromAssets(
+        list,
+        [{ ...registered[0], balance: yen("-1") } as Asset],
+        "2026-04",
+      ),
+    ).toMatchObject({ ok: false, error: { code: "VALIDATION_FAILED" } });
   });
 });

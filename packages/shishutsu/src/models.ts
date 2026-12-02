@@ -21,6 +21,19 @@ export {
   sequentialIdGenerator,
 } from "@utakatakyosui/utils-core";
 export {
+  type Asset,
+  type AssetId,
+  AssetIdSchema,
+  type AssetKind,
+  AssetKindSchema,
+  type AssetPatch,
+  AssetSchema,
+  type CreateAssetInput,
+  createAsset,
+  parseAsset,
+  updateAsset,
+} from "./asset.js";
+export {
   compareDecimalAmounts,
   type DecimalAmount,
   DecimalAmountSchema,

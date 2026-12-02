@@ -24,9 +24,11 @@ export {
 export {
   type AvailableFunds,
   AvailableFundsSchema,
+  availableFundsFromAssets,
   type PurchaseSuggestion,
   type PurchaseSuggestionReason,
   suggestPurchaseMonths,
+  suggestPurchaseMonthsFromAssets,
   type YearMonth,
   YearMonthSchema,
 } from "./affordability.js";
