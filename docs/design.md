@@ -88,7 +88,7 @@ export function isErr<T, E>(
 
 // errors.ts
 export type DomainErrorCode =
-  | "VALIDATION_FAILED" // schema/parse failure; details.issues = zod issues
+  | "VALIDATION_FAILED" // schema/parse failure; details.issues contains issues reported by the validator
   | "NOT_FOUND" // repository lookup miss; details.id
   | "INVALID_QUANTITY" // amount/delta not finite, ≤ 0 where > 0 is required, or negative target quantity
   | "INSUFFICIENT_QUANTITY" // the op would make quantity < 0; details.available, details.requested
@@ -258,7 +258,9 @@ export function createTag(input: { name: string; color?: string }, ctx: OpContex
 
 // parse.ts
 export function parseWith<S extends z.ZodType>(schema: S, input: unknown): Result<z.infer<S>>;
-// safeParse; on failure: domainError("VALIDATION_FAILED", z.prettifyError(e), { issues: e.issues })
+// parseWith also accepts synchronous Standard Schema v1 validators and infers their output type.
+// parseWithAsync returns Promise<Result<Output>> and supports async validation.
+// Validation failures carry the original validator issues in details.issues.
 export const parseItem: (input: unknown) => Result<Item>;  // likewise parseCategory, parseLocation, parseTag, parseLoan, parseStockMovement
 ```
 

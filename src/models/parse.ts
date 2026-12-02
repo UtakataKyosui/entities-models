@@ -7,7 +7,7 @@ import type { Result } from "./result.js";
 import { type Tag, TagSchema } from "./tag.js";
 import { parseWith } from "./validate.js";
 
-export { parseWith };
+export { parseWith, parseWithAsync } from "./validate.js";
 
 /**
  * Validates untrusted data (JSON from storage, an API, user input) as an {@link Item}.

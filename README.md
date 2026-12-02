@@ -64,6 +64,20 @@ if (!parsed.ok) {
 }
 ```
 
+### Valibot などのスキーマで検証する
+
+`parseWith` には Zod に加えて、Valibot や ArkType などの [Standard Schema v1](https://standardschema.dev/) 対応スキーマをそのまま渡せます。`Result` の成功値には変換後の型が推論され、検証に失敗すると `error.code` は `VALIDATION_FAILED`、`error.details?.issues` にはバリデータが返した問題の一覧が入ります。
+
+```ts
+import { parseWith } from "entities-models";
+import * as v from "valibot";
+
+const QuantitySchema = v.pipe(v.string(), v.trim(), v.toNumber());
+const quantity = parseWith(QuantitySchema, " 8 "); // Result<number>
+```
+
+非同期のスキーマには `await parseWithAsync(schema, input)` を使います。`ItemSchema` など、組み込みのエンティティスキーマは Zod v4 で、Standard Schema v1 を受け付けるツールにも渡せます。
+
 ### entities-models/core: 在庫操作と永続化
 
 在庫操作は `Result<StockChange>`（更新後の `item` と履歴イベント `movement`）を返します。貸出・返却は `loan` も含む `Result<LoanChange>` を返します。`commitChange` でまとめてストアに保存します。

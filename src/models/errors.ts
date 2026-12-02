@@ -5,7 +5,7 @@
  * Only `VALIDATION_FAILED` is produced by this entry point (factories and parsers). The others are
  * produced by `entities-models/core` (`SEND_FAILED` also by `entities-models/effect`):
  *
- * - `VALIDATION_FAILED` — schema/parse failure; `details.issues` holds the zod issues.
+ * - `VALIDATION_FAILED` — schema/parse failure; `details.issues` holds the issues reported by the validator.
  * - `NOT_FOUND` — repository or tree lookup miss.
  * - `INVALID_QUANTITY` — amount/delta not finite, ≤ 0 where > 0 is required, negative target, or overflow.
  * - `INSUFFICIENT_QUANTITY` — the operation would make quantity < 0.
