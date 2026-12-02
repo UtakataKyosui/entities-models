@@ -9,10 +9,10 @@
 
 ## 公開 API
 
-| import 元 | 内容 |
-| --- | --- |
-| `@utakatakyosui/btsu` / `@utakatakyosui/btsu/models` | 型、Zod スキーマ、ファクトリ、検証、互換用の共通ヘルパー |
-| `@utakatakyosui/btsu/core` | 在庫・貸出操作、検索・集計、カテゴリ / 場所のツリー、リポジトリ、永続化 |
+| import 元                                            | 内容                                                                    |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| `@utakatakyosui/btsu` / `@utakatakyosui/btsu/models` | 型、Zod スキーマ、ファクトリ、検証、互換用の共通ヘルパー                |
+| `@utakatakyosui/btsu/core`                           | 在庫・貸出操作、検索・集計、カテゴリ / 場所のツリー、リポジトリ、永続化 |
 
 共通ヘルパーを直接使う場合は `@utakatakyosui/utils-core` を利用してください。`btsu` からの再エクスポートは互換性のために維持しています。
 
@@ -63,7 +63,6 @@ pnpm add @utakatakyosui/btsu @utakatakyosui/utils-effect 'effect@^4.1.7'
 - [Result ヘルパー](#utakatakyosuibtsumodels-result-ヘルパー)
 - [API への送信](#utakatakyosuibtsucore-api-への送信persist)
 - [Effect との連携](#effect-との連携)
-
 
 ### @utakatakyosui/btsu/models: 作成・パース・Result
 

@@ -8,12 +8,12 @@
 
 ## パッケージを選ぶ
 
-| パッケージ | 用途 | 利用ガイド |
-| --- | --- | --- |
-| `@utakatakyosui/btsu` | 持ち物・消耗品の在庫、貸出、カテゴリ・場所、履歴 | [btsu](packages/btsu/README.md) |
-| `@utakatakyosui/huku` | 服の作成・検証・編集、種類やサイズによる絞り込み | [huku](packages/huku/README.md) |
-| `@utakatakyosui/kurashi` | 定期タスク、繰り返し計算、完了・スキップ・休止 | [kurashi](packages/kurashi/README.md) |
-| `@utakatakyosui/utils-core` | 共通の Result・検証・時刻・ID・永続化・リポジトリ | [utils-core](packages/utils-core/README.md) |
+| パッケージ                    | 用途                                               | 利用ガイド                                      |
+| ----------------------------- | -------------------------------------------------- | ----------------------------------------------- |
+| `@utakatakyosui/btsu`         | 持ち物・消耗品の在庫、貸出、カテゴリ・場所、履歴   | [btsu](packages/btsu/README.md)                 |
+| `@utakatakyosui/huku`         | 服の作成・検証・編集、種類やサイズによる絞り込み   | [huku](packages/huku/README.md)                 |
+| `@utakatakyosui/kurashi`      | 定期タスク、繰り返し計算、完了・スキップ・休止     | [kurashi](packages/kurashi/README.md)           |
+| `@utakatakyosui/utils-core`   | 共通の Result・検証・時刻・ID・永続化・リポジトリ  | [utils-core](packages/utils-core/README.md)     |
 | `@utakatakyosui/utils-effect` | Result と Effect v4 の相互変換、遅延実行する永続化 | [utils-effect](packages/utils-effect/README.md) |
 
 各ドメインパッケージと `utils-effect` は `utils-core` を利用します。`huku`・`kurashi`・`utils-effect` の利用に `btsu` は不要です。
@@ -29,7 +29,10 @@ pnpm add @utakatakyosui/btsu
 ```ts
 import { createItem, defaultContext } from "@utakatakyosui/btsu/models";
 
-const created = createItem({ name: "牛乳", quantity: 2, unit: "本" }, defaultContext);
+const created = createItem(
+  { name: "牛乳", quantity: 2, unit: "本" },
+  defaultContext,
+);
 if (created.ok) {
   console.log(created.value);
 } else {
