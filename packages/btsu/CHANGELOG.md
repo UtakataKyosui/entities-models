@@ -1,5 +1,21 @@
 # @utakatakyosui/btsu
 
+## 0.2.0
+
+### Minor Changes
+
+- 520254f: Accept Valibot and other Standard Schema v1 schemas in `parseWith` and add `parseWithAsync` for asynchronous validation. Both helpers infer the schema output type and return validation issues in `Result`.
+
+### Patch Changes
+
+- 679fc53: Extract shared results, schemas, validation, context, and persistence utilities into @utakatakyosui/utils-core. Remove runtime dependencies on btsu from huku, kurashi, and utils-effect while preserving btsu's existing shared exports.
+- b6d745a: 利用方法とスキーマ連携の詳細をパッケージの README に集約し、リポジトリ全体の案内と分離しました。
+- e551708: Build ESM and TypeScript declarations with Rslib while preserving the public import paths and package dependencies.
+- Updated dependencies [679fc53]
+- Updated dependencies [e551708]
+- Updated dependencies [520254f]
+  - @utakatakyosui/utils-core@0.2.0
+
 ## 0.1.2
 
 ### Patch Changes

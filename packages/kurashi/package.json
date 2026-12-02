@@ -1,6 +1,6 @@
 {
   "name": "@utakatakyosui/kurashi",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Recurring household task models, validation, and Temporal-based scheduling",
   "keywords": [
     "household",
