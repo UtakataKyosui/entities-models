@@ -16,7 +16,7 @@
 
 ## 0. Workspace rules
 
-- The pnpm workspace publishes ESM packages built with tsdown. `packages/btsu`, `packages/huku` and `packages/kurashi` expose domain models and core logic. `packages/utils-effect` publishes the shared Effect adapters as `@utakatakyosui/utils-effect`.
+- The pnpm workspace publishes ESM packages built with Rslib. `packages/btsu`, `packages/huku` and `packages/kurashi` expose domain models and core logic. `packages/utils-effect` publishes the shared Effect adapters as `@utakatakyosui/utils-effect`.
 - Shared results, errors, schemas, validation, contexts, persistence and generic repositories live in `packages/utils-core`. All domain packages and the Effect adapter depend on `@utakatakyosui/utils-core`; only the adapter requires `effect` as a peer dependency. Other domain packages have no runtime dependency on `btsu`. Existing shared exports from `btsu/models` and `btsu/core` remain compatible re-exports. Inventory stores and stock operations stay in `btsu`.
 - Relative imports use the `.js` extension (`import { x } from "./result.js"`), as NodeNext resolution requires.
 - Test files sit next to the source (`foo.ts` → `foo.test.ts`) and use vitest (`import { describe, expect, it } from "vitest"`). Tests import the module under test directly (`./stock.js`), never through `index.ts`.

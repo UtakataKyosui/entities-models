@@ -4,5 +4,5 @@
     "lib": ["ES2023", "ESNext.Temporal"],
     "noEmit": true
   },
-  "include": ["packages/*/src", "packages/*/tsdown.config.ts"]
+  "include": ["packages/*/src", "rslib.config.mts"]
 }

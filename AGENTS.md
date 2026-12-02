@@ -10,7 +10,7 @@ Use the relevant repository-local skill in `.agents/skills/`:
 
 - `vitest`: tests, mocks, fixtures, and type assertions.
 - `pnpm`: dependencies, workspace resolution, lockfile, and CI commands.
-- `tsdown`: library builds, entry points, declarations, and package exports.
+- `rslib`: library builds, entry points, declarations, and package exports.
 - `document-entity-schemas`: public entity schema and integration documentation.
 
 Sources, pinned revisions, update instructions, and selection rationale are in

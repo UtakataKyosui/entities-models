@@ -12,8 +12,7 @@
       "!.changeset",
       "!**/CHANGELOG.md",
       "!.agents/skills/pnpm",
-      "!.agents/skills/vitest",
-      "!.agents/skills/tsdown"
+      "!.agents/skills/vitest"
     ]
   },
   "formatter": {
