@@ -1,2 +1,7 @@
 packages:
   - packages/*
+  - docs-site
+
+allowBuilds:
+  esbuild: true
+  workerd: true

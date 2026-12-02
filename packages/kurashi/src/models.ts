@@ -76,6 +76,11 @@ export function parseTask(input: unknown): Result<Task> {
   return parseWith(TaskSchema, input);
 }
 
+/**
+ * Creates an active task with its first scheduled date, or returns a domain error
+ * for invalid input or unavailable Temporal support. The injected ID source and
+ * clock run after validation and schedule calculation. No data is saved.
+ */
 export function createTask(
   input: CreateTaskInput,
   ctx: OpContext,

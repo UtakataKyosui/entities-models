@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>貸出とキャッシュ更新のデモ</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+      body { max-width: 42rem; margin: 3rem auto; padding: 0 1.25rem; line-height: 1.7; }
+      fieldset { display: grid; gap: .6rem; margin-block: 1rem; }
+      button, select { font: inherit; }
+      button { padding: .3rem .7rem; margin-inline-end: .4rem; }
+      dt { font-weight: 700; }
+      dd { margin: 0 0 .6rem; }
+    </style>
+  </head>
+  <body>
+    <a href="/saving">保存とキャッシュのガイドに戻る</a>
+    <h1>貸出とキャッシュ更新</h1>
+    <p>通信と保存はブラウザ内で再現しています。ページを読み直すと初期状態に戻ります。</p>
+    <fieldset>
+      <legend>試す条件</legend>
+      <label>保存の応答
+        <select id="save-mode">
+          <option value="ok">成功</option>
+          <option value="reject">保存を拒否</option>
+          <option value="lost">保存後に応答が途切れる</option>
+        </select>
+      </label>
+      <label><input id="fail-read" type="checkbox"> 一覧の再取得を失敗させる</label>
+    </fieldset>
+    <button id="lend" type="button">佐藤さんに貸し出す</button>
+    <button id="refresh" type="button">一覧を再取得</button>
+    <p id="message" role="status"></p>
+    <dl>
+      <dt>詳細</dt><dd id="detail"></dd>
+      <dt>貸出可能一覧</dt><dd id="available"></dd>
+      <dt>貸出中一覧</dt><dd id="borrowed"></dd>
+    </dl>
+    <script type="module" src="/demo/loan.js"></script>
+  </body>
+</html>

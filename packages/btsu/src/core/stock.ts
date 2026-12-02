@@ -595,7 +595,8 @@ export function disposeItem(
  * `ctx.ids.generate()` twice (loan id first, then movement id). `item` is not mutated.
  * `dueAt` is not compared with `lentAt` (a past due date is accepted).
  *
- * Next step: persist with {@link commitChange} (it saves item, movement and loan). Keep the loan id:
+ * Success describes the changes to save. Await {@link commitChange} to save the item, movement and loan.
+ * Keep the loan id:
  * the item can only be returned with {@link returnItem} and that loan. While lent, quantity operations,
  * {@link moveItem}, {@link changeStatus} and {@link disposeItem} all fail.
  *

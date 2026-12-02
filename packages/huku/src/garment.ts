@@ -65,7 +65,11 @@ export function parseGarment(input: unknown): Result<Garment> {
   return parseWith(GarmentSchema, input);
 }
 
-/** Creates a garment with an injected ID and timestamp after validating the input. */
+/**
+ * Creates a validated garment from a name, category and optional labels or notes.
+ * Invalid input returns `VALIDATION_FAILED` before the injected ID source or
+ * clock is called. Success returns the garment for the caller to save.
+ */
 export function createGarment(
   input: CreateGarmentInput,
   ctx: OpContext,

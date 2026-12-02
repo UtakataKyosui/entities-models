@@ -38,3 +38,9 @@ jobs:
       - run: pnpm test
       - run: pnpm lint
       - run: pnpm check:package
+      - run: pnpm --filter entities-models-docs docs:check
+        if: matrix.node == 26
+      - run: pnpm --filter entities-models-docs docs:build
+        if: matrix.node == 26
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

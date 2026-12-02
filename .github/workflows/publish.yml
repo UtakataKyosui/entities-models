@@ -108,3 +108,10 @@ jobs:
         with:
           pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
           create-github-releases: true
+
+  deploy-docs:
+    # GitHub does not start release workflows for releases created with GITHUB_TOKEN.
+    needs: publish
+    permissions:
+      contents: read
+    uses: ./.github/workflows/docs.yml

@@ -72,9 +72,19 @@ function resolveTask(
   return record.ok ? ok({ task: updated.value, record: record.value }) : record;
 }
 
+/**
+ * Completes the occurrence at `task.nextDueDate` and returns the updated task
+ * and a completion record. An inactive task or one with no next date yields
+ * `INVALID_TRANSITION`. Invalid input and date calculation failures also
+ * return errors. Uses the injected clock and record ID source without saving.
+ *
+ * @remarks For retries, preserve the requested occurrence date and verify it
+ * when atomically persisting the task and record.
+ */
 export function completeTask(task: Task, ctx: OpContext): Result<TaskChange> {
   return resolveTask(task, "completed", ctx);
 }
+/** Like {@link completeTask}, but records the occurrence as skipped. */
 export function skipTask(task: Task, ctx: OpContext): Result<TaskChange> {
   return resolveTask(task, "skipped", ctx);
 }

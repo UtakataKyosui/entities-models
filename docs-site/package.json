@@ -1,0 +1,21 @@
+{
+  "name": "entities-models-docs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "docs:build": "blume build && node scripts/build-demo.mjs",
+    "docs:check": "tsc -p tsconfig.json",
+    "docs:preview": "wrangler dev",
+    "docs:dry-run": "wrangler deploy --dry-run",
+    "docs:deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@utakatakyosui/btsu": "workspace:^",
+    "blume": "2.2.7",
+    "esbuild": "^0.28.1",
+    "wrangler": "^4"
+  }
+}
