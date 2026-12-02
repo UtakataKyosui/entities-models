@@ -1,24 +1,25 @@
 # entities-models
 
-持ち物・服・生活の定期タスクを扱う、ESM-only の TypeScript ライブラリ群です。各パッケージに型定義と Zod スキーマを同梱しています。
+持ち物・服・生活の定期タスク・支出予定を扱う、ESM-only の TypeScript ライブラリ群です。各パッケージに型定義と Zod スキーマを同梱しています。
 
 - ドメイン操作は入力を変更しない純粋関数で、業務エラーを `Result` で返します。
 - 時刻と ID は `OpContext`（`Clock` / `IdGenerator`）から注入します。
 - API 通信や DB 保存は、アプリ側の関数や `Repository` 実装を通して行います。
 
-3つのパッケージの使い方と貸出デモは [ドキュメントサイトの利用案内](docs-site/README.md) を参照してください。
+4つのパッケージの使い方と貸出デモは [ドキュメントサイトの利用案内](docs-site/README.md) を参照してください。
 
 ## パッケージを選ぶ
 
-| パッケージ                    | 用途                                               | 利用ガイド                                      |
-| ----------------------------- | -------------------------------------------------- | ----------------------------------------------- |
-| `@utakatakyosui/btsu`         | 持ち物・消耗品の在庫、貸出、カテゴリ・場所、履歴   | [btsu](packages/btsu/README.md)                 |
-| `@utakatakyosui/huku`         | 服の作成・検証・編集、種類やサイズによる絞り込み   | [huku](packages/huku/README.md)                 |
-| `@utakatakyosui/kurashi`      | 定期タスク、繰り返し計算、完了・スキップ・休止     | [kurashi](packages/kurashi/README.md)           |
-| `@utakatakyosui/utils-core`   | 共通の Result・検証・時刻・ID・永続化・リポジトリ  | [utils-core](packages/utils-core/README.md)     |
-| `@utakatakyosui/utils-effect` | Result と Effect v4 の相互変換、遅延実行する永続化 | [utils-effect](packages/utils-effect/README.md) |
+| パッケージ                    | 用途                                                           | 利用ガイド                                      |
+| ----------------------------- | -------------------------------------------------------------- | ----------------------------------------------- |
+| `@utakatakyosui/btsu`         | 持ち物・消耗品の在庫、貸出、カテゴリ・場所、履歴               | [btsu](packages/btsu/README.md)                 |
+| `@utakatakyosui/huku`         | 服の作成・検証・編集、種類やサイズによる絞り込み               | [huku](packages/huku/README.md)                 |
+| `@utakatakyosui/kurashi`      | 定期タスク、繰り返し計算、完了・スキップ・休止                 | [kurashi](packages/kurashi/README.md)           |
+| `@utakatakyosui/shishutsu`    | 支出予定、見積額の 10 進数計算、購入・取り消し、通貨ごとの合計 | [shishutsu](packages/shishutsu/README.md)       |
+| `@utakatakyosui/utils-core`   | 共通の Result・検証・時刻・ID・永続化・リポジトリ              | [utils-core](packages/utils-core/README.md)     |
+| `@utakatakyosui/utils-effect` | Result と Effect v4 の相互変換、遅延実行する永続化             | [utils-effect](packages/utils-effect/README.md) |
 
-各ドメインパッケージと `utils-effect` は `utils-core` を利用します。`huku`・`kurashi`・`utils-effect` の利用に `btsu` は不要です。
+各ドメインパッケージと `utils-effect` は `utils-core` を利用します。`huku`・`kurashi`・`shishutsu`・`utils-effect` の利用に `btsu` は不要です。
 
 ## インストールと最初の利用
 
@@ -50,6 +51,7 @@ API や DB と項目名・型が異なる場合は、アプリ側の境界で変
 
 - [btsu のエンティティ定義と連携](packages/btsu/README.md#エンティティ定義と既存スキーマの連携)
 - [huku のエンティティ定義と連携](packages/huku/README.md#エンティティ定義と既存スキーマの連携)
+- [shishutsu のエンティティ定義と連携](packages/shishutsu/README.md#エンティティ定義と既存スキーマの連携)
 - [utils-core で Valibot などのスキーマを使う](packages/utils-core/README.md#valibot-などのスキーマで検証する)
 
 ## 移行

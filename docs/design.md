@@ -4,19 +4,20 @@
 
 ## パッケージの責務
 
-| パッケージ     | 責務                                                                 |
-| -------------- | -------------------------------------------------------------------- |
-| `utils-core`   | Result・エラー・検証・共通スキーマ・時刻・ID・永続化・汎用リポジトリ |
-| `btsu`         | 持ち物のモデル、在庫・貸出操作、検索・ツリー、InventoryStore         |
-| `huku`         | 服のモデル、作成・編集・絞り込み                                     |
-| `kurashi`      | 定期タスクのモデル、Temporal による繰り返し計算、状態と履歴          |
-| `utils-effect` | 共通 Result と Effect v4 の相互変換、Effect による永続化             |
+| パッケージ     | 責務                                                                  |
+| -------------- | --------------------------------------------------------------------- |
+| `utils-core`   | Result・エラー・検証・共通スキーマ・時刻・ID・永続化・汎用リポジトリ  |
+| `btsu`         | 持ち物のモデル、在庫・貸出操作、検索・ツリー、InventoryStore          |
+| `huku`         | 服のモデル、作成・編集・絞り込み                                      |
+| `kurashi`      | 定期タスクのモデル、Temporal による繰り返し計算、状態と履歴           |
+| `shishutsu`    | 支出予定のモデル、decimal.js による 10 進数金額の計算、購入状態と合計 |
+| `utils-effect` | 共通 Result と Effect v4 の相互変換、Effect による永続化              |
 
 ドメインパッケージと Effect アダプターは `utils-core` に依存します。Effect の依存はアダプター内に閉じ、純粋なモデルパッケージには持ち込みません。
 
 ## 0. Workspace rules
 
-- The pnpm workspace publishes ESM packages built with Rslib. `packages/btsu`, `packages/huku` and `packages/kurashi` expose domain models and core logic. `packages/utils-effect` publishes the shared Effect adapters as `@utakatakyosui/utils-effect`.
+- The pnpm workspace publishes ESM packages built with Rslib. `packages/btsu`, `packages/huku`, `packages/kurashi` and `packages/shishutsu` expose domain models and core logic. `packages/utils-effect` publishes the shared Effect adapters as `@utakatakyosui/utils-effect`.
 - Shared results, errors, schemas, validation, contexts, persistence and generic repositories live in `packages/utils-core`. All domain packages and the Effect adapter depend on `@utakatakyosui/utils-core`; only the adapter requires `effect` as a peer dependency. Other domain packages have no runtime dependency on `btsu`. Existing shared exports from `btsu/models` and `btsu/core` remain compatible re-exports. Inventory stores and stock operations stay in `btsu`.
 - Relative imports use the `.js` extension (`import { x } from "./result.js"`), as NodeNext resolution requires.
 - Test files sit next to the source (`foo.ts` → `foo.test.ts`) and use vitest (`import { describe, expect, it } from "vitest"`). Tests import the module under test directly (`./stock.js`), never through `index.ts`.

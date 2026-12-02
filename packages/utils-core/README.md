@@ -27,7 +27,7 @@ const saved = await persist(ok({ name: "Example" }), async (value) => value);
 
 `DomainErrorCode` は既存APIとの互換性のため在庫操作のコードも含みます。共通処理は `VALIDATION_FAILED`、`NOT_FOUND`、`SEND_FAILED` を生成します。
 
-`btsu/models` と `btsu/core` から利用していた共通APIは引き続き再エクスポートされます。`huku`・`kurashi`・`utils-effect` は直接このパッケージを利用するため、それらをインストールしても `btsu` は追加されません。
+`btsu/models` と `btsu/core` から利用していた共通APIは引き続き再エクスポートされます。`huku`・`kurashi`・`shishutsu`・`utils-effect` は直接このパッケージを利用するため、それらをインストールしても `btsu` は追加されません。
 
 ## Valibot などのスキーマで検証する
 

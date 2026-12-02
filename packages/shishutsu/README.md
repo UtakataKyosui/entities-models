@@ -1,0 +1,158 @@
+# @utakatakyosui/shishutsu
+
+買いたい物や払う予定の出費（支出予定）を扱うモデルと基本ロジックです。見積額・優先度・購入可能日・期限を持つ予定を登録し、購入・取り消しの状態管理、絞り込み、並べ替え、通貨ごとの合計を計算します。金額は小数を正確に扱う 10 進数の文字列です。I/O や保存はアプリ側で行います。
+
+- `@utakatakyosui/shishutsu` / `models`: 型、Zod スキーマ、作成・検証・編集、10 進数金額のスキーマと比較
+- `@utakatakyosui/shishutsu/core`: 購入・取り消し・再開、絞り込み、並べ替え、通貨ごとの合計と累計、共通リポジトリ
+
+ESM のみ、型定義同梱。Node.js 22 以上に対応します。共通の検証・時刻・ID 生成・永続化ヘルパーには `@utakatakyosui/utils-core` を利用します。`@utakatakyosui/btsu` のインストールは不要です。
+
+```sh
+pnpm add @utakatakyosui/shishutsu
+```
+
+## 作成と購入
+
+```ts
+import { createExpensePlan, defaultContext } from "@utakatakyosui/shishutsu";
+import {
+  markExpensePurchased,
+  sumDecimalMoney,
+  totalPlannedByCurrency,
+} from "@utakatakyosui/shishutsu/core";
+
+const created = createExpensePlan(
+  {
+    title: "冷蔵庫",
+    category: "家電",
+    estimate: { amount: "128000.50", currency: "JPY" },
+    priority: "high",
+    deadline: "2027-03-31",
+  },
+  defaultContext,
+);
+if (!created.ok) throw new Error(created.error.message);
+console.log(created.value.estimate.amount); // "128000.5"（正規化済み）
+
+const totals = totalPlannedByCurrency([created.value]);
+// { ok: true, value: [{ amount: "128000.5", currency: "JPY" }] }
+
+// 金額を省略すると見積額で購入したものとして記録する。
+const purchased = markExpensePurchased(
+  created.value,
+  { date: "2027-02-11", amount: { amount: "119800", currency: "JPY" } },
+  defaultContext,
+);
+if (!purchased.ok) throw new Error(purchased.error.message);
+console.log(purchased.value.status); // "purchased"
+// 更新後の予定をアプリ側で保存する。
+
+const sum = sumDecimalMoney([
+  { amount: "0.1", currency: "USD" },
+  { amount: "0.2", currency: "USD" },
+]);
+// { ok: true, value: [{ amount: "0.3", currency: "USD" }] }
+```
+
+`createExpensePlan` は `OpContext` の時刻・ID を使い、入力を検証してから ID と時刻を取得します。テストでは `fixedClock` / `sequentialIdGenerator` を利用できます。失敗は共通の `Result<T, DomainError>` で返します。`parseExpensePlan` は JSON や永続化データの検証に使えます。`ExpensePlanId` はブランド付き文字列です。モデルは readonly で、スキーマ出力は凍結されます。
+
+## フィールドの制約
+
+| フィールド               | 必須 | 制約                                                                                                            |
+| ------------------------ | ---- | --------------------------------------------------------------------------------------------------------------- |
+| `id`                     | 必須 | 空でない文字列。`createExpensePlan` が付与                                                                      |
+| `title`                  | 必須 | 前後の空白を除いて 1〜200 文字                                                                                  |
+| `category`               | 任意 | `title` と同じラベル。`家電` のような自由なラベル                                                               |
+| `notes`                  | 任意 | 2000 文字以下。空文字も可、空白は保持                                                                           |
+| `estimate`               | 必須 | 見積額。`{ amount, currency }` の 10 進数金額（[金額の形式](#金額の形式)）                                      |
+| `priority`               | 必須 | `high` / `medium` / `low`。作成時に省略すると `medium`                                                          |
+| `earliestDate`           | 任意 | `YYYY-MM-DD`。これより前には買わない日（購入可能になる日）                                                      |
+| `deadline`               | 任意 | `YYYY-MM-DD`。この日までに買いたい日。`earliestDate` と両方あるときは `earliestDate` 以降                       |
+| `status`                 | 必須 | `planned` / `purchased` / `cancelled`。作成時は `planned`                                                       |
+| `purchase`               | 条件 | `{ date, amount }`。`date` は `YYYY-MM-DD`、`amount` は 10 進数金額。`status` が `purchased` のときだけ存在する |
+| `createdAt`、`updatedAt` | 必須 | UTC の ISO 8601 日時（ミリ秒 3 桁、`Z` 終端）                                                                   |
+
+任意項目が未設定のときはキーを省略します。`category: undefined` のように値が `undefined` のキーは検証エラーになります。
+
+`updateExpensePlan` は `planned` の予定だけを編集でき、`title`・`priority`・`estimate`・`category`・`notes`・`earliestDate`・`deadline` を変更します。省略したキーや `undefined` は値を維持し、`null` は `category`・`notes`・`earliestDate`・`deadline` を削除します。`planned` 以外の予定を編集すると `INVALID_TRANSITION`（`details: { from }`）を返します。
+
+## 状態の遷移
+
+| 操作                   | 変更前                    | 変更後      | 補足                                         |
+| ---------------------- | ------------------------- | ----------- | -------------------------------------------- |
+| `markExpensePurchased` | `planned`                 | `purchased` | `purchase` を記録。金額の省略時は `estimate` |
+| `cancelExpensePlan`    | `planned`                 | `cancelled` | 予定を取り消す                               |
+| `reopenExpensePlan`    | `purchased` / `cancelled` | `planned`   | `purchase` を削除する                        |
+
+上記以外の遷移は `INVALID_TRANSITION`（`details: { from, to }`）を返します。購入済みの予定を取り消すには、いったん `reopenExpensePlan` で `planned` に戻します。どの操作も入力の予定を検証してから `updatedAt` を更新し、入力は変更しません。購入記録が不正な場合は `VALIDATION_FAILED` です。
+
+## 絞り込みと並び順
+
+`filterExpensePlans` は `status`・`priority`・`category`・`currency`（`estimate` の通貨）の完全一致と、`query` によるタイトル・種類・メモの部分一致（NFKC・小文字化）で絞り込みます。入力の順序を保ちます。
+
+`sortExpensePlans` は新しい配列を次の順で返します。
+
+1. `priority`: `high` → `medium` → `low`
+2. `deadline` の早い順。期限なしは後ろ
+3. `earliestDate` の早い順。購入可能日なしは前
+4. `createdAt` の早い順
+5. `id` の昇順
+
+## 通貨ごとの合計
+
+- `sumDecimalMoney`: 金額の配列を通貨ごとに正確に合計し、通貨コード順に返します。空配列は `[]` です。
+- `totalPlannedByCurrency`: `planned` の予定の `estimate` を通貨ごとに合計します。
+- `cumulativePlannedTotals`: `planned` の予定を `sortExpensePlans` の順に並べ、予定ごとに同じ通貨の累計（`{ plan, cumulative }`）を返します。
+
+不正な金額が含まれると `VALIDATION_FAILED` を返します。異なる通貨どうしは合算しません。合計や累計は、入力の上限である整数 15 桁を超えることがあり、その場合は `DecimalAmountSchema` で再検証できません。
+
+## 金額の形式
+
+金額（`DecimalAmount`）は 0 以上の 10 進数の文字列です。`DecimalMoney` は `{ amount, currency }` で、`currency` は `JPY` や `USD` のような英大文字 3 文字です（ISO 4217 の一覧との照合は行いません）。
+
+- 整数部は 15 桁以下、小数部は 6 桁以下です。
+- 符号、指数表記（`1e5`）、先頭のゼロ（`01`）、`Infinity`、16 進数は受け付けません。数値型（`1500`）ではなく文字列（`"1500"`）で渡します。
+- 検証後は正規化され、小数部末尾のゼロを除きます（`"1500.50"` → `"1500.5"`、`"1.0"` → `"1"`）。正規化した値は再検証しても同じ値になります。
+- `compareDecimalAmounts(a, b)` は数値として比較し `-1` / `0` / `1` を返します。入力は検証済みの金額を前提とし、改めて検証しません。
+
+### utils-core の `Money` を使わない理由
+
+`@utakatakyosui/utils-core` の `Money` は、金額を最小通貨単位の整数（USD 12.34 → `1234`）で持ちます。支出予定の見積額は利用者が入力する値で、通貨によって小数の桁数が異なり、今後の資産に基づく購入時期の計算では割合や積立額などの正確な 10 進数計算が必要になります。そのため shishutsu は金額を 10 進数の文字列で持ちます。
+
+- 文字列のまま JSON に変換でき、浮動小数点の丸め誤差が入りません。
+- 計算には内部で [decimal.js](https://mikemcl.github.io/decimal.js/) を使います。`Decimal` は公開 API の型に現れず、グローバル設定も変更しません。
+
+## エンティティ定義と既存スキーマの連携
+
+`ExpensePlan` のフィールドと制約は `ExpensePlanSchema` で定義しています。アプリの API や DB とフィールド名・型が異なる場合は、境界で変換してから `parseExpensePlan` に渡してください。[モデル定義と TSDoc](https://github.com/UtakataKyosui/entities-models/blob/main/packages/shishutsu/src/models.ts)
+
+### OpenAPI (`openapi.yaml` など)
+
+`ExpensePlan` をそのまま JSON で返す場合は、`components.schemas` のレスポンス定義を以下に合わせます。レスポンスで任意項目が未設定ならキーを省略します。[OpenAPI 3.1 の Schema Object](https://spec.openapis.org/oas/v3.1.0#schema-object)
+
+| フィールド                 | 必須 | OpenAPI の型と制約                                                                                                                    |
+| -------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                       | 必須 | `string`、`minLength: 1`                                                                                                              |
+| `title`                    | 必須 | `string`、前後の空白を除いた状態で `minLength: 1`、`maxLength: 200`                                                                   |
+| `category`                 | 任意 | `string`、ラベルの長さは `title` と同じ                                                                                               |
+| `notes`                    | 任意 | `string`、`maxLength: 2000`                                                                                                           |
+| `estimate`                 | 必須 | `object`。`amount` は `string`、`pattern: '^(0\|[1-9][0-9]{0,14})([.][0-9]{1,6})?$'`。`currency` は `string`、`pattern: '^[A-Z]{3}$'` |
+| `priority`                 | 必須 | `string`、`enum: [high, medium, low]`                                                                                                 |
+| `status`                   | 必須 | `string`、`enum: [planned, purchased, cancelled]`                                                                                     |
+| `earliestDate`、`deadline` | 任意 | `string`、`format: date`                                                                                                              |
+| `purchase`                 | 条件 | `object`、`date`（`format: date`）と `amount`（`estimate` と同じ形）の 2 項目とも必須。`status` が `purchased` のときだけ含める       |
+| `createdAt`、`updatedAt`   | 必須 | `string`、`format: date-time`、`pattern: '[.][0-9]{3}Z$'`。UTC の `Z` 終端とミリ秒 3 桁                                               |
+
+金額を `type: number` にすると、クライアントの JSON パーサーが浮動小数点に変換して誤差が生じるため、文字列のまま受け渡します。作成リクエストは `CreateExpensePlanInput` に合わせ、`title` と `estimate` を必須にします。`createExpensePlan` が ID・状態・日時を付与します。更新リクエストは `ExpensePlanPatch` に合わせ、値を消せる 4 項目（`category`、`notes`、`earliestDate`、`deadline`）を `type: [string, 'null']` で表せます。
+
+### Drizzle ORM
+
+アプリのテーブルとマイグレーションを使い、読み込み時に列名をモデルのキーに合わせます。たとえば `created_at` を `createdAt`、`estimate_amount` と `estimate_currency` を `estimate` にまとめ、日時列が `Date` を返す設定なら `toISOString()` で変換します。未設定を表す任意列の SQL `NULL` はキーを省略してから `parseExpensePlan` に渡します。[Drizzle のテーブル定義](https://orm.drizzle.team/docs/sql-schema-declaration)
+
+金額列は PostgreSQL なら `numeric(21, 6)`、SQLite なら正確な 10 進数型がないため `text` で保存します。Drizzle の `numeric` は既定で文字列を返します。`mode: "number"` は浮動小数点に変換されるため使わないでください。`numeric(21, 6)` から読んだ `"128000.500000"` のような値も `parseExpensePlan` が `"128000.5"` に正規化するので、値の比較は検証後に行います。
+
+保存時は任意列を消す場合に nullable な列へ明示的に SQL `NULL` を書き込みます。`@utakatakyosui/shishutsu/core` の `Repository<ExpensePlan, ExpensePlanId>` を使う場合は、`save` を ID による upsert として実装し、列とモデルの変換をリポジトリに置けます。
+
+## ライセンス
+
+MIT
