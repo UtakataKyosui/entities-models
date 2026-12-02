@@ -1,0 +1,21 @@
+{
+  "name": "entities-models-docs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "docs:build": "blume build && node scripts/build-demo.mjs",
+    "docs:check": "tsc -p tsconfig.json",
+    "docs:preview": "blume preview",
+    "docs:dry-run": "cf deploy ./dist --dry-run",
+    "docs:deploy": "cf deploy ./dist"
+  },
+  "devDependencies": {
+    "@utakatakyosui/btsu": "workspace:^",
+    "blume": "2.2.7",
+    "cf": "1.0.0-rc.7",
+    "esbuild": "^0.28.1"
+  }
+}
