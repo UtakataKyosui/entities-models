@@ -6,9 +6,9 @@ import {
 } from "@utakatakyosui/utils-core";
 import { Decimal } from "decimal.js";
 import { z } from "zod";
-import { cumulativePlannedTotals } from "./core.js";
 import { DecimalAmountSchema, type DecimalMoney } from "./decimal.js";
 import type { ExpensePlan } from "./models.js";
+import { cumulativePlannedTotals } from "./totals.js";
 
 /** Module-local configuration; the global `Decimal` settings are never changed. */
 const D = Decimal.clone({ precision: 40, rounding: Decimal.ROUND_HALF_EVEN });
