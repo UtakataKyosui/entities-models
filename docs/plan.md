@@ -1,4 +1,8 @@
-# Implementation plan
+# 初期実装計画（履歴）
+
+この文書は、持ち物管理ライブラリの初期実装時のタスク分割を保存したものです。以下のパッケージ名・担当範囲・依存導入方針は当時の計画であり、現在の開発手順ではありません。
+
+現在の構成は [README](../README.md)、設計は [design.md](design.md)、開発手順は [CONTRIBUTING.md](../CONTRIBUTING.md)、未対応の課題は [follow-ups.md](follow-ups.md) を参照してください。
 
 Goal: package the data models and basic logic of an item-management app as TypeScript npm packages.
 
