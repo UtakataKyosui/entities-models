@@ -4,5 +4,5 @@
     "lib": ["ES2023", "DOM"],
     "noEmit": true
   },
-  "include": ["blume.config.ts", "examples/**/*.ts"]
+  "include": ["blume.config.ts", "cloudflare.config.ts", "examples/**/*.ts"]
 }

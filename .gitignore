@@ -6,5 +6,6 @@ coverage/
 .DS_Store
 .claude/worktrees/
 docs-site/.blume/
+docs-site/.cloudflare/
 docs-site/.wrangler/
 docs-site/.env.local

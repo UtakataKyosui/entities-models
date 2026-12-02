@@ -14,11 +14,11 @@ pnpm --filter entities-models-docs docs:build
 pnpm --filter entities-models-docs docs:preview
 ```
 
-Wrangler が表示した URL でサイトを開きます。既定は [http://localhost:8787](http://localhost:8787) です。保存ガイドから貸出デモを開けます。編集後は再ビルドしてください。
+Blume が表示した URL でサイトを開きます。保存ガイドから貸出デモを開けます。編集後は再ビルドしてください。
 
 ## Cloudflare Workers に公開する
 
-`docs:build` の出力先は `docs-site/dist` です。公開前に、対象の Cloudflare アカウントと Worker 名を確認してください。
+`docs:build` の出力先は `docs-site/dist` です。Cloudflare CLI の `cf deploy ./dist` が、その出力を静的アセットとして配信します。Worker 名とルーティングは `cloudflare.config.ts` で指定します。手元から公開する場合は `pnpm --filter entities-models-docs exec cf auth login` でサインインし、対象の Cloudflare アカウントと Worker 名を確認してください。
 
 ```sh
 pnpm --filter entities-models-docs docs:dry-run
