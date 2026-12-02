@@ -6,12 +6,12 @@
 
 ## 導入した Skill
 
-| Skill | 用途・選定理由 | 配布元 | 固定コミット | ライセンス |
-| --- | --- | --- | --- | --- |
-| vitest | 全パッケージの単体テスト・型テスト。Vitest 5.1系の資料 | [antfu/skills](https://github.com/antfu/skills/tree/0ecc25a6dcc805074133f7315fb6965450c70990/skills/vitest) | `0ecc25a6dcc805074133f7315fb6965450c70990` | [MIT](UPSTREAM-LICENSE-antfu.md) |
-| pnpm | pnpm 12のworkspace依存・lockfile・CI | [antfu/skills](https://github.com/antfu/skills/tree/0ecc25a6dcc805074133f7315fb6965450c70990/skills/pnpm) | `0ecc25a6dcc805074133f7315fb6965450c70990` | [MIT](UPSTREAM-LICENSE-antfu.md) |
-| tsdown | ESMライブラリのビルド・型宣言・exports。公式配布元を採用 | [rolldown/tsdown](https://github.com/rolldown/tsdown/tree/1a93eadfa26388a6be7f7bd1a5d0f87a03eccb58/skills/tsdown) | `1a93eadfa26388a6be7f7bd1a5d0f87a03eccb58` | [MIT](UPSTREAM-LICENSE-tsdown) |
-| document-entity-schemas | 既存のリポジトリ専用Skill。スキーマと公開ドキュメントの整合性 | リポジトリ内で管理 | Git履歴を参照 | リポジトリのLICENSE |
+| Skill                   | 用途・選定理由                                                | 配布元                                                                                                            | 固定コミット                               | ライセンス                       |
+| ----------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------- |
+| vitest                  | 全パッケージの単体テスト・型テスト。Vitest 5.1系の資料        | [antfu/skills](https://github.com/antfu/skills/tree/0ecc25a6dcc805074133f7315fb6965450c70990/skills/vitest)       | `0ecc25a6dcc805074133f7315fb6965450c70990` | [MIT](UPSTREAM-LICENSE-antfu.md) |
+| pnpm                    | pnpm 12のworkspace依存・lockfile・CI                          | [antfu/skills](https://github.com/antfu/skills/tree/0ecc25a6dcc805074133f7315fb6965450c70990/skills/pnpm)         | `0ecc25a6dcc805074133f7315fb6965450c70990` | [MIT](UPSTREAM-LICENSE-antfu.md) |
+| tsdown                  | ESMライブラリのビルド・型宣言・exports。公式配布元を採用      | [rolldown/tsdown](https://github.com/rolldown/tsdown/tree/1a93eadfa26388a6be7f7bd1a5d0f87a03eccb58/skills/tsdown) | `1a93eadfa26388a6be7f7bd1a5d0f87a03eccb58` | [MIT](UPSTREAM-LICENSE-tsdown)   |
+| document-entity-schemas | 既存のリポジトリ専用Skill。スキーマと公開ドキュメントの整合性 | リポジトリ内で管理                                                                                                | Git履歴を参照                              | リポジトリのLICENSE              |
 
 2026-12-02に [skills.sh](https://skills.sh/) と配布元を調査しました。
 antfu/skills は調査時6,111 starsで、同ディレクトリではVitest約50.2K、pnpm約23.6K installsでした。
