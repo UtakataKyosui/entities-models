@@ -1,6 +1,12 @@
 # 開発ガイド
 
-## 開発
+## 開発環境
+
+Node.js 22 以上と、ルートの `package.json` の `packageManager` で指定した pnpm を使います。Temporal を使う kurashi の全テストを実行する場合は、CI と同じ Node.js 26 を使用してください。
+
+パッケージ一覧と利用方法は [README.md](README.md#パッケージを選ぶ) を参照してください。
+
+## 開発と検証
 
 ```sh
 pnpm install
@@ -11,7 +17,14 @@ pnpm lint         # biome check
 pnpm check:package # publint + attw（先に pnpm build が必要）
 ```
 
-物のモデルとコアは `packages/btsu`、服のモデルとコアは `packages/huku`、生活の定期タスクは `packages/kurashi`、共通の型・検証・時刻/ID生成・永続化は `packages/utils-core`、共通の Effect 連携は `packages/utils-effect` にあります。`pnpm build` は依存先のパッケージを先にビルドします。kurashi のテストには Temporal API が使える Node.js が必要です。
+`pnpm build` は依存先のパッケージを先にビルドします。コード変更時はビルド後にテスト・型チェック・lint を実行し、ビルド設定や公開 API の export を変更した場合は `pnpm check:package` も実行してください。
+
+特定のテストに絞る場合も、先にワークスペースをビルドします。
+
+```sh
+pnpm build
+pnpm exec vitest run packages/btsu/src/core/stock.test.ts
+```
 
 共通の型・関数・スキーマは `btsu` を含む各パッケージ内でも `@utakatakyosui/utils-core` から直接 import してください。`btsu` の再エクスポートは既存利用者との互換性のために維持しています。
 
@@ -52,8 +65,10 @@ Trusted Publishing は公開済みのパッケージごとに npmjs.com で設�
    ```sh
    pnpm install
    pnpm build
+   pnpm --filter @utakatakyosui/utils-core publish
    pnpm --filter @utakatakyosui/btsu publish
    pnpm --filter @utakatakyosui/huku publish
+   pnpm --filter @utakatakyosui/kurashi publish
    pnpm --filter @utakatakyosui/utils-effect publish
    ```
 
