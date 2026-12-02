@@ -10,7 +10,7 @@ Use the relevant repository-local skill in `.agents/skills/`:
 
 - `vitest`: tests, mocks, fixtures, and type assertions.
 - `pnpm`: dependencies, workspace resolution, lockfile, and CI commands.
-- `rslib`: library builds, entry points, declarations, and package exports.
+- `rslib-best-practices`: library builds, entry points, declarations, and package exports.
 - `document-entity-schemas`: public entity schema and integration documentation.
 
 Sources, pinned revisions, update instructions, and selection rationale are in
@@ -18,6 +18,11 @@ Sources, pinned revisions, update instructions, and selection rationale are in
 repository's scripts, installed versions, and conventions when they differ.
 Do not switch Changesets to pnpm native versioning, add CJS output, regenerate
 exports, or delete the lockfile merely to match a skill example.
+
+For Rslib, use the shared `rslib.config.mts` and each package's
+`tsconfig.build.json`. The workspace uses bundleless ESM and the installed
+TypeScript 7 compiler for declarations. Preserve the public export keys and
+keep Effect external. The workspace uses Vitest for tests.
 
 ## Verification
 

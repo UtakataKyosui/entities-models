@@ -12,6 +12,7 @@
       "!.changeset",
       "!**/CHANGELOG.md",
       "!.agents/skills/pnpm",
+      "!.agents/skills/rslib-best-practices",
       "!.agents/skills/vitest"
     ]
   },
