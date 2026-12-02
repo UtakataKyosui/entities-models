@@ -1,5 +1,4 @@
-import type { Result } from "@utakatakyosui/utils-core";
-import { parseWith } from "@utakatakyosui/utils-core";
+import { parseWith, type Result } from "@utakatakyosui/utils-core";
 import { type Category, CategorySchema } from "./category.js";
 import { type Item, ItemSchema } from "./item.js";
 import { type Loan, LoanSchema } from "./loan.js";
@@ -7,7 +6,7 @@ import { type Location, LocationSchema } from "./location.js";
 import { type StockMovement, StockMovementSchema } from "./movement.js";
 import { type Tag, TagSchema } from "./tag.js";
 
-export { parseWith };
+export { parseWith, parseWithAsync } from "@utakatakyosui/utils-core";
 
 /**
  * Validates untrusted data (JSON from storage, an API, user input) as an {@link Item}.

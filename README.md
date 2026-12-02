@@ -48,6 +48,7 @@ API や DB と項目名・型が異なる場合は、アプリ側の境界で変
 
 - [btsu のエンティティ定義と連携](packages/btsu/README.md#エンティティ定義と既存スキーマの連携)
 - [huku のエンティティ定義と連携](packages/huku/README.md#エンティティ定義と既存スキーマの連携)
+- [utils-core で Valibot などのスキーマを使う](packages/utils-core/README.md#valibot-などのスキーマで検証する)
 
 ## 移行
 
