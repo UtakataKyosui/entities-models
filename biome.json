@@ -32,6 +32,14 @@
       "quoteStyle": "double"
     }
   },
+  "overrides": [
+    {
+      "includes": ["docs-site/docs/**/*.md"],
+      "formatter": {
+        "enabled": false
+      }
+    }
+  ],
   "assist": {
     "enabled": true,
     "actions": {
