@@ -1,6 +1,6 @@
 ---
-
-## title: 定期タスクを管理する
+title: 定期タスクを管理する
+---
 
 `pnpm add @utakatakyosui/kurashi` でインストールします。以下の例は Temporal が使える Node.js 26 で実行できます。
 

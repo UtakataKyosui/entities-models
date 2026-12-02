@@ -1,6 +1,6 @@
 ---
-
-## title: 服を管理する
+title: 服を管理する
+---
 
 `pnpm add @utakatakyosui/huku` でインストールします。
 

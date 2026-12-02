@@ -1,6 +1,6 @@
 ---
-
-## title: 持ち物を管理する
+title: 持ち物を管理する
+---
 
 `pnpm add @utakatakyosui/btsu` でインストールします。
 
