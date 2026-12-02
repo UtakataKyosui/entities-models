@@ -1,0 +1,62 @@
+{
+  "name": "@utakatakyosui/shishutsu",
+  "version": "0.0.0",
+  "description": "Planned expense models, Zod schemas, and decimal-safe budgeting logic",
+  "keywords": [
+    "expense",
+    "budget",
+    "planning",
+    "decimal",
+    "zod",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "UtakataKyosui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UtakataKyosui/entities-models.git",
+    "directory": "packages/shishutsu"
+  },
+  "homepage": "https://github.com/UtakataKyosui/entities-models/tree/main/packages/shishutsu#readme",
+  "bugs": {
+    "url": "https://github.com/UtakataKyosui/entities-models/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./models": {
+      "types": "./dist/models.d.ts",
+      "import": "./dist/models.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "rslib build --config ../../rslib.config.mts",
+    "check:package": "publint --strict && attw --pack . --profile esm-only"
+  },
+  "dependencies": {
+    "zod": "^4.6.7",
+    "@utakatakyosui/utils-core": "workspace:^",
+    "decimal.js": "^10.6.0"
+  }
+}
