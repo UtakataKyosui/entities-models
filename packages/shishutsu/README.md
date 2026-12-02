@@ -1,9 +1,9 @@
 # @utakatakyosui/shishutsu
 
-買いたい物や払う予定の出費（支出予定）を扱うモデルと基本ロジックです。見積額・優先度・購入可能日・期限を持つ予定を登録し、購入・取り消しの状態管理、絞り込み、並べ替え、通貨ごとの合計を計算します。金額は小数を正確に扱う 10 進数の文字列です。I/O や保存はアプリ側で行います。
+買いたい物や払う予定の出費（支出予定）と、それを賄う資産を扱うモデルと基本ロジックです。見積額・優先度・購入可能日・期限を持つ予定を登録し、購入・取り消しの状態管理、絞り込み、並べ替え、通貨ごとの合計を計算します。登録した資産（残高と毎月の積立額）から、各予定をいつごろ買えるかの目安も出せます。金額は小数を正確に扱う 10 進数の文字列です。I/O や保存はアプリ側で行います。
 
-- `@utakatakyosui/shishutsu` / `models`: 型、Zod スキーマ、作成・検証・編集、10 進数金額のスキーマと比較
-- `@utakatakyosui/shishutsu/core`: 購入・取り消し・再開、絞り込み、並べ替え、通貨ごとの合計と累計、購入時期の目安、共通リポジトリ
+- `@utakatakyosui/shishutsu` / `models`: 支出予定と資産の型、Zod スキーマ、作成・検証・編集、10 進数金額のスキーマと比較
+- `@utakatakyosui/shishutsu/core`: 購入・取り消し・再開、絞り込み、並べ替え、通貨ごとの合計と累計、資金・資産からの購入時期の目安、共通リポジトリ
 
 ESM のみ、型定義同梱。Node.js 22 以上に対応します。共通の検証・時刻・ID 生成・永続化ヘルパーには `@utakatakyosui/utils-core` を利用します。`@utakatakyosui/btsu` のインストールは不要です。
 
@@ -138,7 +138,64 @@ for (const item of suggestions.value) {
 - `meetsDeadline` は、提案月が `deadline` の月以前なら `true`、後なら `false` です。期限がない場合や提案月がない場合は `null` です。
 - 資金は `AvailableFundsSchema`（`{ currency, balance, monthlySavings }`、金額は 10 進数の文字列）、月は `YearMonthSchema`（`YYYY-MM`）で検証します。不正な値や、同じ通貨の資金が複数ある場合は `VALIDATION_FAILED` を返します。通貨の換算は行いません。
 
-利息、収入の変動、予定外の出費は考慮しない簡単な目安です。資産を詳しく表すモデルは今後追加する予定です。
+利息、収入の変動、予定外の出費は考慮しない簡単な目安です。登録した資産から資金を集計する場合は次の節を参照してください。
+
+## 資産を登録して購入時期の目安を出す
+
+`Asset` は利用者が登録する資産（財布の現金、銀行口座、投資口座など）です。`createAsset` で作成し、`suggestPurchaseMonthsFromAssets(plans, assets, startMonth)` で資産から直接購入時期の目安を出せます。
+
+```ts
+import { createAsset, defaultContext } from "@utakatakyosui/shishutsu";
+import {
+  availableFundsFromAssets,
+  suggestPurchaseMonthsFromAssets,
+} from "@utakatakyosui/shishutsu/core";
+
+const inputs = [
+  { name: "財布", kind: "cash", balance: { amount: "20000", currency: "JPY" } },
+  {
+    name: "普通預金",
+    kind: "bank",
+    balance: { amount: "70000", currency: "JPY" },
+    monthlyContribution: { amount: "3000", currency: "JPY" },
+  },
+  {
+    name: "生活防衛資金",
+    kind: "bank",
+    balance: { amount: "1000000", currency: "JPY" },
+    usableForPurchases: false, // 購入の計画には使わない
+  },
+] as const;
+const assets = inputs.map((input) => {
+  const created = createAsset(input, defaultContext);
+  if (!created.ok) throw new Error(created.error.message);
+  return created.value;
+});
+
+const funds = availableFundsFromAssets(assets);
+// { ok: true, value: [{ currency: "JPY", balance: "90000", monthlySavings: "3000" }] }
+
+// plans: 前節と同じく見積 100000 円・期限 2027-03-31 の冷蔵庫だけを含む。
+const suggestions = suggestPurchaseMonthsFromAssets(plans, assets, "2026-11");
+// value[0]: { suggestedMonth: "2027-03", reason: "affordable", meetsDeadline: true, ... }
+```
+
+| フィールド               | 必須 | 制約                                                                            |
+| ------------------------ | ---- | ------------------------------------------------------------------------------- |
+| `id`                     | 必須 | 空でない文字列（`AssetId`）。`createAsset` が付与                               |
+| `name`                   | 必須 | 前後の空白を除いて 1〜200 文字                                                  |
+| `kind`                   | 必須 | `cash` / `bank` / `investment` / `other`                                        |
+| `balance`                | 必須 | 現在の残高。10 進数金額（[金額の形式](#金額の形式)）                            |
+| `monthlyContribution`    | 任意 | 毎月の積立・入金額。10 進数金額で、通貨は `balance` と同じ                      |
+| `usableForPurchases`     | 必須 | `false` なら購入の計画に使わない（生活防衛資金など）。作成時に省略すると `true` |
+| `notes`                  | 任意 | 2000 文字以下。空文字も可、空白は保持                                           |
+| `createdAt`、`updatedAt` | 必須 | UTC の ISO 8601 日時（ミリ秒 3 桁、`Z` 終端）                                   |
+
+- `parseAsset` は JSON や永続化データの検証に使えます。任意項目が未設定のときはキーを省略し、未知のキーは検証エラーです。
+- `updateAsset` は `name`・`kind`・`balance`・`monthlyContribution`・`usableForPurchases`・`notes` を変更します。省略したキーや `undefined` は値を維持し、`null` は `monthlyContribution`・`notes` を削除します。`balance` の通貨を変える場合は `monthlyContribution` も同じ通貨にするか削除します。検証してから時刻を取得します。
+- `availableFundsFromAssets` は各資産を検証し、`usableForPurchases: false` の資産を除いて通貨ごとに集計します。`balance` は残高の合計、`monthlySavings` は `monthlyContribution` の合計（なければ `"0"`）で、通貨コード順に返します。不正な資産は `VALIDATION_FAILED`（`path` の先頭が配列の位置）です。
+- 集計額は `AvailableFundsSchema` の上限（整数 15 桁）を超えることがあります。その場合 `suggestPurchaseMonths` に渡すと `VALIDATION_FAILED` になりますが、`suggestPurchaseMonthsFromAssets` は集計額をそのまま使います。資産から計算するときは `suggestPurchaseMonthsFromAssets` を使ってください。
+- OpenAPI では `kind` を `enum: [cash, bank, investment, other]`、`usableForPurchases` を `boolean`、金額を `estimate` と同じ文字列の形で表します。Drizzle では金額列を `numeric(21, 6)`（SQLite は `text`）と通貨列に分けて保存し、読み込み時に `{ amount, currency }` にまとめてから `parseAsset` に渡します。
 
 ## 金額の形式
 
@@ -151,7 +208,7 @@ for (const item of suggestions.value) {
 
 ### utils-core の `Money` を使わない理由
 
-`@utakatakyosui/utils-core` の `Money` は、金額を最小通貨単位の整数（USD 12.34 → `1234`）で持ちます。支出予定の見積額は利用者が入力する値で、通貨によって小数の桁数が異なり、今後の資産に基づく購入時期の計算では割合や積立額などの正確な 10 進数計算が必要になります。そのため shishutsu は金額を 10 進数の文字列で持ちます。
+`@utakatakyosui/utils-core` の `Money` は、金額を最小通貨単位の整数（USD 12.34 → `1234`）で持ちます。支出予定の見積額や資産の残高は利用者が入力する値で、通貨によって小数の桁数が異なり、資産に基づく購入時期の計算では積立額の割り算などの正確な 10 進数計算が必要になります。そのため shishutsu は金額を 10 進数の文字列で持ちます。
 
 - 文字列のまま JSON に変換でき、浮動小数点の丸め誤差が入りません。
 - 計算には内部で [decimal.js](https://mikemcl.github.io/decimal.js/) を使います。`Decimal` は公開 API の型に現れず、グローバル設定も変更しません。

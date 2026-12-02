@@ -10,14 +10,14 @@
 
 ## パッケージを選ぶ
 
-| パッケージ                    | 用途                                                           | 利用ガイド                                      |
-| ----------------------------- | -------------------------------------------------------------- | ----------------------------------------------- |
-| `@utakatakyosui/btsu`         | 持ち物・消耗品の在庫、貸出、カテゴリ・場所、履歴               | [btsu](packages/btsu/README.md)                 |
-| `@utakatakyosui/huku`         | 服の作成・検証・編集、種類やサイズによる絞り込み               | [huku](packages/huku/README.md)                 |
-| `@utakatakyosui/kurashi`      | 定期タスク、繰り返し計算、完了・スキップ・休止                 | [kurashi](packages/kurashi/README.md)           |
-| `@utakatakyosui/shishutsu`    | 支出予定、見積額の 10 進数計算、購入・取り消し、通貨ごとの合計 | [shishutsu](packages/shishutsu/README.md)       |
-| `@utakatakyosui/utils-core`   | 共通の Result・検証・時刻・ID・永続化・リポジトリ              | [utils-core](packages/utils-core/README.md)     |
-| `@utakatakyosui/utils-effect` | Result と Effect v4 の相互変換、遅延実行する永続化             | [utils-effect](packages/utils-effect/README.md) |
+| パッケージ                    | 用途                                                                                           | 利用ガイド                                      |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `@utakatakyosui/btsu`         | 持ち物・消耗品の在庫、貸出、カテゴリ・場所、履歴                                               | [btsu](packages/btsu/README.md)                 |
+| `@utakatakyosui/huku`         | 服の作成・検証・編集、種類やサイズによる絞り込み                                               | [huku](packages/huku/README.md)                 |
+| `@utakatakyosui/kurashi`      | 定期タスク、繰り返し計算、完了・スキップ・休止                                                 | [kurashi](packages/kurashi/README.md)           |
+| `@utakatakyosui/shishutsu`    | 支出予定と資産、見積額の 10 進数計算、購入・取り消し、通貨ごとの合計、資産からの購入時期の目安 | [shishutsu](packages/shishutsu/README.md)       |
+| `@utakatakyosui/utils-core`   | 共通の Result・検証・時刻・ID・永続化・リポジトリ                                              | [utils-core](packages/utils-core/README.md)     |
+| `@utakatakyosui/utils-effect` | Result と Effect v4 の相互変換、遅延実行する永続化                                             | [utils-effect](packages/utils-effect/README.md) |
 
 各ドメインパッケージと `utils-effect` は `utils-core` を利用します。`huku`・`kurashi`・`shishutsu`・`utils-effect` の利用に `btsu` は不要です。
 
