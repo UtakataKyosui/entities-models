@@ -3,7 +3,7 @@
 買いたい物や払う予定の出費（支出予定）を扱うモデルと基本ロジックです。見積額・優先度・購入可能日・期限を持つ予定を登録し、購入・取り消しの状態管理、絞り込み、並べ替え、通貨ごとの合計を計算します。金額は小数を正確に扱う 10 進数の文字列です。I/O や保存はアプリ側で行います。
 
 - `@utakatakyosui/shishutsu` / `models`: 型、Zod スキーマ、作成・検証・編集、10 進数金額のスキーマと比較
-- `@utakatakyosui/shishutsu/core`: 購入・取り消し・再開、絞り込み、並べ替え、通貨ごとの合計と累計、共通リポジトリ
+- `@utakatakyosui/shishutsu/core`: 購入・取り消し・再開、絞り込み、並べ替え、通貨ごとの合計と累計、購入時期の目安、共通リポジトリ
 
 ESM のみ、型定義同梱。Node.js 22 以上に対応します。共通の検証・時刻・ID 生成・永続化ヘルパーには `@utakatakyosui/utils-core` を利用します。`@utakatakyosui/btsu` のインストールは不要です。
 
@@ -105,6 +105,40 @@ const sum = sumDecimalMoney([
 - `cumulativePlannedTotals`: `planned` の予定を `sortExpensePlans` の順に並べ、予定ごとに同じ通貨の累計（`{ plan, cumulative }`）を返します。
 
 不正な金額が含まれると `VALIDATION_FAILED` を返します。異なる通貨どうしは合算しません。合計や累計は、入力の上限である整数 15 桁を超えることがあり、その場合は `DecimalAmountSchema` で再検証できません。
+
+## 購入時期の目安を出す
+
+`suggestPurchaseMonths(plans, funds, startMonth)` は、登録した資金（通貨ごとの残高と毎月の積立額）から、`planned` の予定をいつごろ買えるかを月単位で見積もります。現在の月（`YYYY-MM`）はアプリ側で渡します。
+
+```ts
+import { suggestPurchaseMonths } from "@utakatakyosui/shishutsu/core";
+
+// plans: 保存済みの支出予定。例として見積 100000 円・期限 2027-03-31 の冷蔵庫だけを含む。
+const suggestions = suggestPurchaseMonths(
+  plans,
+  [{ currency: "JPY", balance: "90000", monthlySavings: "3000" }],
+  "2026-11",
+);
+if (!suggestions.ok) throw new Error(suggestions.error.message);
+for (const item of suggestions.value) {
+  console.log(
+    item.plan.title,
+    item.suggestedMonth,
+    item.reason,
+    item.meetsDeadline,
+  );
+}
+// 冷蔵庫 2027-03 affordable true（不足額 10000 ÷ 3000 → 切り上げて 4 か月後）
+```
+
+- 予定は `cumulativePlannedTotals` と同じく `sortExpensePlans` の順（優先度、期限）に並べ、同じ通貨の累計額を残高と積立で順に賄うものとして計算します。
+- 不足額（累計 − 残高）が 0 以下なら `startMonth` です。不足する場合は、積立が `startMonth` の翌月から毎月入るものとして、不足額 ÷ 積立額を切り上げた月数 `k` を足した月（`startMonth` + `k` か月）を返します。計算は 10 進数で正確に行います。
+- `earliestDate` の月のほうが遅い場合は、その月にします。
+- `reason` は、月が決まれば `affordable`、積立額が 0 で賄えない場合や 9999-12 を超える場合は `insufficient_savings`（`suggestedMonth: null`）、その通貨の資金がなければ `no_funds`（`suggestedMonth: null`）です。
+- `meetsDeadline` は、提案月が `deadline` の月以前なら `true`、後なら `false` です。期限がない場合や提案月がない場合は `null` です。
+- 資金は `AvailableFundsSchema`（`{ currency, balance, monthlySavings }`、金額は 10 進数の文字列）、月は `YearMonthSchema`（`YYYY-MM`）で検証します。不正な値や、同じ通貨の資金が複数ある場合は `VALIDATION_FAILED` を返します。通貨の換算は行いません。
+
+利息、収入の変動、予定外の出費は考慮しない簡単な目安です。資産を詳しく表すモデルは今後追加する予定です。
 
 ## 金額の形式
 

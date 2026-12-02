@@ -26,6 +26,15 @@ export {
   persist,
   type Repository,
 } from "@utakatakyosui/utils-core";
+export {
+  type AvailableFunds,
+  AvailableFundsSchema,
+  type PurchaseSuggestion,
+  type PurchaseSuggestionReason,
+  suggestPurchaseMonths,
+  type YearMonth,
+  YearMonthSchema,
+} from "./affordability.js";
 
 function transition(
   plan: ExpensePlan,
