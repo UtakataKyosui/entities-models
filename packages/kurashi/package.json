@@ -25,21 +25,21 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "types": "./dist/index.d.mts",
-      "import": "./dist/index.mjs"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     },
     "./models": {
-      "types": "./dist/models.d.mts",
-      "import": "./dist/models.mjs"
+      "types": "./dist/models.d.ts",
+      "import": "./dist/models.js"
     },
     "./core": {
-      "types": "./dist/core.d.mts",
-      "import": "./dist/core.mjs"
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
     },
     "./package.json": "./package.json"
   },
-  "main": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "files": [
     "dist"
   ],
@@ -51,7 +51,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "build": "tsdown --tsconfig ../../tsconfig.json",
+    "build": "rslib build --config ../../rslib.config.mts",
     "check:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "dependencies": {

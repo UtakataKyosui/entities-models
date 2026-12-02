@@ -19,6 +19,8 @@ pnpm check:package # publint + attw（先に pnpm build が必要）
 
 `pnpm build` は依存先のパッケージを先にビルドします。コード変更時はビルド後にテスト・型チェック・lint を実行し、ビルド設定や公開 API の export を変更した場合は `pnpm check:package` も実行してください。
 
+全パッケージはルートの `rslib.config.mts` を使い、`src` のディレクトリ構成を保ったまま ESM と型定義を `dist` に出力します。公開する import パスは各パッケージの `package.json` の `exports` で管理します。
+
 特定のテストに絞る場合も、先にワークスペースをビルドします。
 
 ```sh
