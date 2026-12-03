@@ -202,7 +202,8 @@ const patchKeys = expensePlanFields.keyof().options;
 
 /**
  * Returns an updated planned expense. Only `"planned"` records can be edited;
- * others yield `INVALID_TRANSITION`. The clock is read after validation.
+ * others yield `INVALID_TRANSITION` with `details: { from, to: "planned" }`, the same
+ * shape as the status transitions. The clock is read after validation.
  */
 export function updateExpensePlan(
   plan: ExpensePlan,
@@ -216,7 +217,7 @@ export function updateExpensePlan(
       domainError(
         "INVALID_TRANSITION",
         `Cannot update a ${plan.status} expense plan`,
-        { from: plan.status },
+        { from: plan.status, to: "planned" },
       ),
     );
   }

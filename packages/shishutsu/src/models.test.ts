@@ -254,7 +254,10 @@ describe("updateExpensePlan", () => {
       ),
     ).toMatchObject({
       ok: false,
-      error: { code: "INVALID_TRANSITION", details: { from: "cancelled" } },
+      error: {
+        code: "INVALID_TRANSITION",
+        details: { from: "cancelled", to: "planned" },
+      },
     });
   });
 });
