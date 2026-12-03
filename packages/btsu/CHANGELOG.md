@@ -1,5 +1,15 @@
 # @utakatakyosui/btsu
 
+## 0.3.0
+
+### Minor Changes
+
+- ee41e0c: Add `updateTag` and `TagPatch` to `@utakatakyosui/btsu/models`. An existing tag can be renamed and recolored while keeping its `id` and `createdAt`; `color: null` removes the color, and `updatedAt` comes from the injected clock. Invalid names or colors return `VALIDATION_FAILED` and leave the original tag unchanged.
+
+### Patch Changes
+
+- 916c363: `createItem` now rejects `status: "lent"` with `VALIDATION_FAILED`, so a lent item can no longer be created without the open `Loan` that `returnItem` needs. Create the item as `active` and call `lendItem`. `"lent"` is removed from the type of `CreateItemInput.status`. `parseItem` still accepts stored lent items.
+
 ## 0.2.1
 
 ### Patch Changes

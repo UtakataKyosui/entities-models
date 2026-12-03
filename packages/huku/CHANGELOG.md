@@ -1,5 +1,12 @@
 # @utakatakyosui/huku
 
+## 0.2.0
+
+### Minor Changes
+
+- 4e49e4b: 手放した服の記録 `disposal`（理由と日付）と、記録・取り消しを行う `disposeGarment`・`restoreGarment` を追加。`filterGarments` の `disposed` で現役の服だけ、または手放した服だけを絞り込めます。`disposal` のない既存の保存データは現役の服として読み込めます。
+- db8c7a2: 渡した服からブランド別・カテゴリ別の件数を取得する `suggestGarmentLabels` を追加。同じラベルは 1 つの候補にまとめ、ブランド未設定の服は含めず、件数の降順・ラベルの昇順で並べます。
+
 ## 0.1.2
 
 ### Patch Changes
