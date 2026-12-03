@@ -60,18 +60,17 @@ function transition(
   }
   const next = build(checked.value);
   if (!next.ok) return next;
-  return parseExpensePlan({
-    ...next.value,
-    status: to,
-    updatedAt: ctx.clock.now(),
-  });
+  const candidate = { ...next.value, status: to };
+  const valid = parseExpensePlan(candidate);
+  if (!valid.ok) return valid;
+  return parseExpensePlan({ ...candidate, updatedAt: ctx.clock.now() });
 }
 
 /**
  * Marks a planned expense as purchased. `amount` defaults to the plan's estimate.
  * The purchase date must not precede the plan's creation date, and the amount must use
  * the estimate currency. Other statuses yield `INVALID_TRANSITION`; invalid purchase
- * details yield `VALIDATION_FAILED`.
+ * details yield `VALIDATION_FAILED` before the clock is read.
  */
 export function markExpensePurchased(
   plan: ExpensePlan,

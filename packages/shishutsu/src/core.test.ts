@@ -79,6 +79,31 @@ describe("transitions", () => {
     expect(now).not.toHaveBeenCalled();
   });
 
+  it("rejects a purchase in another currency or before creation before the clock", () => {
+    const now = vi.fn(() => later);
+    expect(
+      markExpensePurchased(
+        plan,
+        { date: "2026-03-10", amount: usd("650") },
+        { clock: { now } },
+      ),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "VALIDATION_FAILED" },
+    });
+    expect(
+      markExpensePurchased(plan, { date: "2026-03-04" }, { clock: { now } }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "VALIDATION_FAILED" },
+    });
+    expect(now).not.toHaveBeenCalled();
+    expect(
+      unwrap(markExpensePurchased(plan, { date: "2026-03-05" }, clock)).purchase
+        ?.date,
+    ).toBe("2026-03-05");
+  });
+
   it("cancels and reopens, removing the purchase record", () => {
     const cancelled = unwrap(cancelExpensePlan(plan, clock));
     expect(cancelled.status).toBe("cancelled");
