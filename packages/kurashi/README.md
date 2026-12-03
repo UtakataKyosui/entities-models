@@ -88,6 +88,7 @@ occurrenceInstant(schedule, "2026-01-01"); // "2025-12-31T23:00:00.000Z"
 `Task` は予定の定義と処理待ちの `nextDueDate` を持ちます。`TaskRecord` は `taskId`・`occurrenceDate`・`outcome`（`completed` / `skipped`）・`recordedAt` を持つ履歴です。
 
 - `completeTask` / `skipTask`: 現在の予定を **1回だけ** 処理し、`{ task, record }` を返します。遅れて処理しても、完了日ではなく元のスケジュールを基準に次回を計算します。未来の予定の先行処理も可能です。
+- 第3引数 `{ expectedDueDate }` で、処理したい予定日を指定できます（省略可。省略時は従来どおり現在の `nextDueDate` を処理します）。指定した日付が現在の `nextDueDate` と異なる場合は `INVALID_TRANSITION` を返し（`details` に `expectedDueDate` と `nextDueDate`）、次回を進めず履歴も作りません。応答が失われて最新の task に同じ操作を再送しても、翌回を二重に処理しません。`YYYY-MM-DD` でない値は `VALIDATION_FAILED` です。
 - 期限を過ぎた回は自動で消えません。複数回を処理するには返された task に対して繰り返し操作します。
 - `pauseTask` / `resumeTask`: `active` ⇄ `paused`。処理待ちの日付は保持します。
 - `archiveTask`: active / paused から `archived` へ。アーカイブ後の再開はできません。

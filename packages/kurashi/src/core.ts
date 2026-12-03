@@ -7,6 +7,7 @@ import {
   type Result,
   TimestampSchema,
 } from "@utakatakyosui/utils-core";
+import { z } from "zod";
 import {
   parseTask,
   parseTaskRecord,
@@ -37,11 +38,22 @@ export interface TaskChange {
   readonly record: TaskRecord;
 }
 
+export interface ResolveTaskOptions {
+  /**
+   * The occurrence date the caller intends to resolve. When it differs from
+   * `task.nextDueDate`, nothing is advanced or recorded.
+   */
+  readonly expectedDueDate?: string;
+}
+
+const expectedDueDateSchema = z.iso.date();
+
 /** Resolves exactly one scheduled occurrence, even when several are overdue. */
 function resolveTask(
   task: Task,
   outcome: TaskRecord["outcome"],
   ctx: OpContext,
+  options: ResolveTaskOptions,
 ): Result<TaskChange> {
   const checked = parseTask(task);
   if (!checked.ok) return checked;
@@ -52,6 +64,22 @@ function resolveTask(
         "Only active tasks with a pending occurrence can be resolved",
       ),
     );
+  }
+  if (options.expectedDueDate !== undefined) {
+    const expected = parseWith(expectedDueDateSchema, options.expectedDueDate);
+    if (!expected.ok) return expected;
+    if (expected.value !== task.nextDueDate) {
+      return err(
+        domainError(
+          "INVALID_TRANSITION",
+          "The requested occurrence is not the task's pending occurrence",
+          {
+            expectedDueDate: expected.value,
+            nextDueDate: task.nextDueDate,
+          },
+        ),
+      );
+    }
   }
   const next = nextOccurrence(task.schedule, task.nextDueDate);
   if (!next.ok) return next;
@@ -78,15 +106,31 @@ function resolveTask(
  * `INVALID_TRANSITION`. Invalid input and date calculation failures also
  * return errors. Uses the injected clock and record ID source without saving.
  *
- * @remarks For retries, preserve the requested occurrence date and verify it
- * when atomically persisting the task and record.
+ * Pass `options.expectedDueDate` to resolve only the occurrence the caller
+ * intends. If it differs from `task.nextDueDate` (for example when a retry
+ * reaches a task that was already advanced), the result is an
+ * `INVALID_TRANSITION` error whose `details` hold `expectedDueDate` and
+ * `nextDueDate`; the schedule is not advanced and no record is created. A
+ * malformed date yields `VALIDATION_FAILED`.
+ *
+ * @remarks For retries, preserve the requested occurrence date and pass it as
+ * `expectedDueDate`. Also verify it when atomically persisting the task and
+ * record.
  */
-export function completeTask(task: Task, ctx: OpContext): Result<TaskChange> {
-  return resolveTask(task, "completed", ctx);
+export function completeTask(
+  task: Task,
+  ctx: OpContext,
+  options: ResolveTaskOptions = {},
+): Result<TaskChange> {
+  return resolveTask(task, "completed", ctx, options);
 }
 /** Like {@link completeTask}, but records the occurrence as skipped. */
-export function skipTask(task: Task, ctx: OpContext): Result<TaskChange> {
-  return resolveTask(task, "skipped", ctx);
+export function skipTask(
+  task: Task,
+  ctx: OpContext,
+  options: ResolveTaskOptions = {},
+): Result<TaskChange> {
+  return resolveTask(task, "skipped", ctx, options);
 }
 
 function transition(

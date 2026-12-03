@@ -70,6 +70,50 @@ describe.skipIf(typeof globalThis.Temporal === "undefined")(
       expect(task.nextDueDate).toBe("2026-01-31");
     });
 
+    it("resolves only the intended occurrence and rejects retries against the updated task", () => {
+      const context = ctx();
+      const task = unwrap(createTask(input, context));
+      const first = unwrap(
+        completeTask(task, context, { expectedDueDate: "2026-01-31" }),
+      );
+      expect(first.task.nextDueDate).toBe("2026-02-28");
+      expect(first.record.occurrenceDate).toBe("2026-01-31");
+
+      // A retry of the same request reaches the already advanced task.
+      for (const retry of [completeTask, skipTask]) {
+        const result = retry(first.task, context, {
+          expectedDueDate: "2026-01-31",
+        });
+        expect(result).toMatchObject({
+          ok: false,
+          error: {
+            code: "INVALID_TRANSITION",
+            details: {
+              expectedDueDate: "2026-01-31",
+              nextDueDate: "2026-02-28",
+            },
+          },
+        });
+      }
+      expect(first.task.nextDueDate).toBe("2026-02-28");
+
+      const skipped = unwrap(
+        skipTask(first.task, context, { expectedDueDate: "2026-02-28" }),
+      );
+      expect(skipped.record).toMatchObject({
+        occurrenceDate: "2026-02-28",
+        outcome: "skipped",
+      });
+      expect(skipped.task.nextDueDate).toBe("2026-03-31");
+    });
+
+    it("validates the intended occurrence date", () => {
+      const task = unwrap(createTask(input, ctx()));
+      expect(
+        completeTask(task, ctx(), { expectedDueDate: "2026-1-31" }),
+      ).toMatchObject({ ok: false, error: { code: "VALIDATION_FAILED" } });
+    });
+
     it("exhausts finite schedules and rejects further resolution", () => {
       const context = ctx();
       const task = unwrap(
