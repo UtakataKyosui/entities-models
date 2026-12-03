@@ -372,6 +372,7 @@ const bt = result.ok ? Result.succeed(result.value) : Result.fail(result.error);
 
 - **`commitChange` のロールバックは `store.transaction` があるときだけです。** item → movement → loan の順に 1 件ずつ保存します。`transaction` がない独自ストアでは、途中で失敗してもそれまでの書き込みはロールバックされません。`createInMemoryStore` の `transaction` はストア全体のスナップショットを戻すだけなので、実行中にほかの処理が書いた内容も失敗時に巻き戻ります。
 - **貸出中の品目に `disposeItem` を呼ぶと `INVALID_TRANSITION` になります。** 先に `returnItem` で返却してください。
+- **`createItem` で `status: "lent"` は指定できません。** 貸出中の品目には未返却の `Loan` が必要なので、`status: "lent"` を渡すと `VALIDATION_FAILED` を返します。品目を `active` で作成し、`lendItem` で貸し出してください。保存済みのデータを読み込む `parseItem` は、`Loan` のない `lent` の品目もこれまでどおり受け付けます。
 - **小数の数量は丸めません。** `0.1 + 0.2` のような浮動小数点誤差はそのまま残ります。
 - **ツリー関数に素の文字列リテラルの ID を渡すと型推論に失敗します。** `getDescendantIds(nodes, "c1")` のような呼び出しは通りません。`CategoryId` / `LocationId` などのブランド型 ID（`asCategoryId("c1")` など）を渡してください。
 - **`filterItems` の `categoryIds` は完全一致です。** サブカテゴリを含めるなら `getDescendantIds` で展開してから渡します（上の例を参照）。

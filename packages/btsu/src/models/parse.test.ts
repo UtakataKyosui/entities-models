@@ -91,6 +91,21 @@ describe("parseWithAsync", () => {
   });
 });
 
+describe("parseItem", () => {
+  it("still reads stored items that are lent without a loan", () => {
+    const r = parseItem({
+      id: "i1",
+      name: "カメラ",
+      tagIds: [],
+      quantity: 1,
+      status: "lent",
+      createdAt: T,
+      updatedAt: T,
+    });
+    expect(r).toMatchObject({ ok: true, value: { status: "lent" } });
+  });
+});
+
 describe("parseX helpers", () => {
   const cases = [
     [
