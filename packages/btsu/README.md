@@ -98,6 +98,22 @@ if (!parsed.ok) {
 }
 ```
 
+既存のタグは `updateTag` で名前と色を更新できます。`id` と `createdAt` は変わらず、`updatedAt` だけが注入した時計の時刻になります。`color: null` で色を解除し、省略した項目は現在の値のままです。アイテムは `tagIds` でタグを参照するので、改名・再配色で `Item.tagIds` を書き換える必要はありません。空の名前や `#RRGGBB` 以外の色は `VALIDATION_FAILED` を返し、元のタグは変わりません。
+
+```ts
+import {
+  createTag,
+  defaultContext,
+  updateTag,
+} from "@utakatakyosui/btsu/models";
+
+const tag = createTag({ name: "防災用品", color: "#336699" }, defaultContext);
+if (!tag.ok) throw new Error(tag.error.message);
+
+const renamed = updateTag(tag.value, { name: "非常用" }, defaultContext);
+const plain = updateTag(tag.value, { color: null }, defaultContext); // 色を解除
+```
+
 ### @utakatakyosui/btsu/core: 在庫操作と永続化
 
 在庫操作は `Result<StockChange>`（更新後の `item` と履歴イベント `movement`）を返します。貸出・返却は `loan` も含む `Result<LoanChange>` を返します。`commitChange` でまとめてストアに保存します。
@@ -372,6 +388,7 @@ const bt = result.ok ? Result.succeed(result.value) : Result.fail(result.error);
 
 - **`commitChange` のロールバックは `store.transaction` があるときだけです。** item → movement → loan の順に 1 件ずつ保存します。`transaction` がない独自ストアでは、途中で失敗してもそれまでの書き込みはロールバックされません。`createInMemoryStore` の `transaction` はストア全体のスナップショットを戻すだけなので、実行中にほかの処理が書いた内容も失敗時に巻き戻ります。
 - **貸出中の品目に `disposeItem` を呼ぶと `INVALID_TRANSITION` になります。** 先に `returnItem` で返却してください。
+- **`createItem` で `status: "lent"` は指定できません。** 貸出中の品目には未返却の `Loan` が必要なので、`status: "lent"` を渡すと `VALIDATION_FAILED` を返します。品目を `active` で作成し、`lendItem` で貸し出してください。保存済みのデータを読み込む `parseItem` は、`Loan` のない `lent` の品目もこれまでどおり受け付けます。
 - **小数の数量は丸めません。** `0.1 + 0.2` のような浮動小数点誤差はそのまま残ります。
 - **ツリー関数に素の文字列リテラルの ID を渡すと型推論に失敗します。** `getDescendantIds(nodes, "c1")` のような呼び出しは通りません。`CategoryId` / `LocationId` などのブランド型 ID（`asCategoryId("c1")` など）を渡してください。
 - **`filterItems` の `categoryIds` は完全一致です。** サブカテゴリを含めるなら `getDescendantIds` で展開してから渡します（上の例を参照）。

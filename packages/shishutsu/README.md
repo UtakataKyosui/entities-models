@@ -74,7 +74,7 @@ const sum = sumDecimalMoney([
 
 任意項目が未設定のときはキーを省略します。`category: undefined` のように値が `undefined` のキーは検証エラーになります。
 
-`updateExpensePlan` は `planned` の予定だけを編集でき、`title`・`priority`・`estimate`・`category`・`notes`・`earliestDate`・`deadline` を変更します。省略したキーや `undefined` は値を維持し、`null` は `category`・`notes`・`earliestDate`・`deadline` を削除します。`planned` 以外の予定を編集すると `INVALID_TRANSITION`（`details: { from }`）を返します。
+`updateExpensePlan` は `planned` の予定だけを編集でき、`title`・`priority`・`estimate`・`category`・`notes`・`earliestDate`・`deadline` を変更します。省略したキーや `undefined` は値を維持し、`null` は `category`・`notes`・`earliestDate`・`deadline` を削除します。`planned` 以外の予定を編集すると `INVALID_TRANSITION`（`details: { from, to: "planned" }`）を返します。
 
 ## 状態の遷移
 
@@ -84,7 +84,7 @@ const sum = sumDecimalMoney([
 | `cancelExpensePlan`    | `planned`                 | `cancelled` | 予定を取り消す                               |
 | `reopenExpensePlan`    | `purchased` / `cancelled` | `planned`   | `purchase` を削除する                        |
 
-上記以外の遷移は `INVALID_TRANSITION`（`details: { from, to }`）を返します。購入日には予定の作成日以降の日付を指定し、購入額には見積額と同じ通貨を指定します。購入済みの予定を取り消すには、いったん `reopenExpensePlan` で `planned` に戻します。どの操作も入力の予定を検証してから `updatedAt` を更新し、入力は変更しません。購入記録が不正な場合は `VALIDATION_FAILED` です。
+上記以外の遷移は `INVALID_TRANSITION`（`details: { from, to }`）を返します。購入日には予定の作成日以降の日付を、購入額には見積額と同じ通貨を指定します。満たさない場合は時刻を取得する前に `VALIDATION_FAILED` を返します。購入済みの予定を取り消すには、いったん `reopenExpensePlan` で `planned` に戻します。どの操作も入力の予定を検証してから `updatedAt` を更新し、入力は変更しません。購入記録が不正な場合は `VALIDATION_FAILED` です。
 
 ## 絞り込みと並び順
 

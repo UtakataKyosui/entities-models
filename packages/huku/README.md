@@ -43,6 +43,27 @@ const tops = filterGarments([updated.value], {
 });
 ```
 
+## 手放した服
+
+服を譲渡・売却・処分したときは、削除せずに `disposeGarment` で手放した記録を残します。`reason` は `given`（譲渡）、`sold`（売却）、`discarded`（処分）、`other` のいずれかで、`date` は `YYYY-MM-DD` 形式です。`date` を省略すると、注入した時計の UTC の日付を使います。すでに手放した服に再度実行すると `INVALID_TRANSITION` を返します。記録を取り消して現役に戻すには `restoreGarment` を使います。手放していない服に実行すると `INVALID_TRANSITION` を返します。
+
+```ts
+import { disposeGarment } from "@utakatakyosui/huku";
+import { filterGarments } from "@utakatakyosui/huku/core";
+
+const disposed = disposeGarment(
+  updated.value,
+  { reason: "given" },
+  defaultContext,
+);
+if (!disposed.ok) throw new Error(disposed.error.message);
+
+const active = filterGarments([disposed.value], { disposed: false }); // 現役の服だけ
+const gone = filterGarments([disposed.value], { disposed: true }); // 手放した服だけ
+```
+
+`filterGarments` の `disposed` を省略すると、手放した服も含めて従来どおり絞り込みます。手放した記録は `disposal`（`{ reason, date }`）として保存され、記録のない既存の保存データは現役の服として読み込めます。
+
 `@utakatakyosui/huku/models` からもルートと同じモデル API を利用できます。`/core` には、ラベルの完全一致で絞り込む `filterGarments` と、汎用の `Repository`、`createInMemoryRepository`、`getOrError`、`persist` があります。共通の検証・時刻・ID 生成・永続化ヘルパーには `@utakatakyosui/utils-core` を利用します。`@utakatakyosui/btsu` のインストールは不要です。
 
 Node.js 22 以上に対応し、ESM と型定義を同梱します。
@@ -82,12 +103,19 @@ const { brands, categories } = suggestGarmentLabels(garments);
 | `name`、`category`                   | 必須 | `string`、前後の空白を除いた状態で `minLength: 1`、`maxLength: 200`                     |
 | `brand`、`size`、`color`、`material` | 任意 | `string`、ラベルの長さは `name` と同じ                                                  |
 | `notes`                              | 任意 | `string`、`maxLength: 2000`。空文字も可、空白は保持                                     |
+| `disposal`                           | 任意 | 手放した服だけが持つ `object`。下記の `reason` と `date` を必須とし、他のキーは持たない |
+| `disposal.reason`                    | 必須 | `string`、`enum: [given, sold, discarded, other]`                                       |
+| `disposal.date`                      | 必須 | `string`、`format: date`（`YYYY-MM-DD`）                                                |
 | `createdAt`、`updatedAt`             | 必須 | `string`、`format: date-time`、`pattern: '[.][0-9]{3}Z$'`。UTC の `Z` 終端とミリ秒 3 桁 |
+
+`disposal` は現役の服ではキーごと省略します。`disposeGarment` と `restoreGarment` が追加・削除するため、作成・更新リクエストには含めません。
 
 作成リクエストは `CreateGarmentInput` に合わせ、`name` と `category` を必須にします。`createGarment` が ID と日時を付与します。更新リクエストは `GarmentPatch` に合わせ、省略されたキーの値を維持します。OpenAPI 3.1 では、値を消せる 5 項目（`brand`、`size`、`color`、`material`、`notes`）を `type: [string, 'null']` で表せます。入力のラベルは Huku が前後の空白を除いてから検証するため、リクエストの長さ制約を設ける際は API 側の正規化も考慮してください。[OpenAPI 3.1 のデータ型](https://spec.openapis.org/oas/v3.1.0#data-types)
 
 ### Drizzle ORM
 
 アプリのテーブルとマイグレーションを使い、読み込み時に列名をモデルのキーに合わせます。たとえば `created_at` を `createdAt` にマッピングし、日時列が `Date` を返す設定なら `toISOString()` で変換します。未設定を表す任意列の SQL `NULL` はキーを省略してから `parseGarment` に渡します。検証に成功すると `id` が `GarmentId` として型付けされます。[Drizzle のテーブル定義](https://orm.drizzle.team/docs/sql-schema-declaration)
+
+手放した記録は、`disposal_reason` と `disposal_date` のような nullable な列に分けて保存できます。読み込み時は両方が `NULL` なら `disposal` を省略し、両方に値があれば `{ reason, date }` にまとめます。`date` 列が `Date` を返す設定なら `YYYY-MM-DD` 形式に変換してください。
 
 保存時は日時を列設定に合わせて変換し、任意列を消す場合は nullable な列に明示的に SQL `NULL` を書き込みます。`@utakatakyosui/huku/core` の `Repository<Garment, GarmentId>` を使う場合は、`save` を ID による upsert として実装し、列とモデルの変換をリポジトリに置けます。

@@ -88,12 +88,14 @@ occurrenceInstant(schedule, "2026-01-01"); // "2025-12-31T23:00:00.000Z"
 `Task` は予定の定義と処理待ちの `nextDueDate` を持ちます。`TaskRecord` は `taskId`・`occurrenceDate`・`outcome`（`completed` / `skipped`）・`recordedAt` を持つ履歴です。
 
 - `completeTask` / `skipTask`: 現在の予定を **1回だけ** 処理し、`{ task, record }` を返します。遅れて処理しても、完了日ではなく元のスケジュールを基準に次回を計算します。未来の予定の先行処理も可能です。
+- 第3引数 `{ expectedDueDate }` で、処理したい予定日を指定できます（省略可。省略時は従来どおり現在の `nextDueDate` を処理します）。指定した日付が現在の `nextDueDate` と異なる場合は `INVALID_TRANSITION` を返し（`details` に `expectedDueDate` と `nextDueDate`）、次回を進めず履歴も作りません。応答が失われて最新の task に同じ操作を再送しても、翌回を二重に処理しません。`YYYY-MM-DD` でない値は `VALIDATION_FAILED` です。
 - 期限を過ぎた回は自動で消えません。複数回を処理するには返された task に対して繰り返し操作します。
 - `pauseTask` / `resumeTask`: `active` ⇄ `paused`。処理待ちの日付は保持します。
 - `archiveTask`: active / paused から `archived` へ。アーカイブ後の再開はできません。
 - `until` または 9999 年末を超えると `nextDueDate` は `null` になります。休止・アーカイブ・次回なしのタスクは完了やスキップができません（`INVALID_TRANSITION`）。
 - `updateTask`: タイトル・メモを編集します。メモの `null` は削除を表します。履歴の意味を保つため、スケジュールを変更したい場合は既存タスクをアーカイブして新規作成します。
 - `dueTasks`: 指定した UTC タイムスタンプ以前（同時刻を含む）の active タスクを入力順に返します。
+- `upcomingOccurrences(tasks, from, to, limit?)`: UTC の半開区間 `[from, to)` に予定時刻が入る、active タスクの未処理の回を、`{ taskId, occurrenceDate, scheduledAt }`（現地の予定日と UTC の予定時刻）の配列として時刻順に返します。各タスクの `nextDueDate` 以降だけを対象にするため、処理済みの回は含まれません。休止・アーカイブ・次回なしのタスクは除外します。同時刻は入力順です。日付ごとに `occurrenceInstant` で時刻を決めるので、異なるタイムゾーンや夏時間でも各回の時刻が正しく並びます。件数の上限は既定・最大ともに 1000 件で、超える場合は結果を切り捨てずに `VALIDATION_FAILED` を返します。入力のタスクは変更しません。
 - `filterTasks`: status とタイトル・メモの部分一致（NFKC・小文字化）で絞り込みます。
 
 保存はアプリ側の責務です。`core` から共通の `Repository` / `createInMemoryRepository` / `getOrError` / `persist` を利用できます。同じ task を二重に完了しないよう、保存先で更新前の `nextDueDate` の一致確認と task・record の原子的な保存を行ってください。

@@ -169,6 +169,30 @@ describe("createItem", () => {
     expect(r.ok ? null : r.error.code).toBe("VALIDATION_FAILED");
     expect(calls).toEqual({ now: 0, ids: 0 });
   });
+  it("rejects status lent without calling the clock or ids", () => {
+    const { ctx, calls } = countingCtx();
+    // Bypass the compile-time guard, as untyped callers (JSON, JS) can.
+    const input = { name: "カメラ", status: "lent" } as unknown as Parameters<
+      typeof createItem
+    >[0];
+    const r = createItem(input, ctx);
+    expect(r).toMatchObject({
+      ok: false,
+      error: {
+        code: "VALIDATION_FAILED",
+        details: { issues: [{ path: ["status"] }] },
+      },
+    });
+    expect(calls).toEqual({ now: 0, ids: 0 });
+  });
+  it.each(["active", "lost", "disposed", "archived"] as const)(
+    "still accepts status %s",
+    (status) => {
+      expect(
+        unwrap(createItem({ name: "Pen", status }, ctxAt(T0))).status,
+      ).toBe(status);
+    },
+  );
   it("returns VALIDATION_FAILED when the injected clock value is invalid", () => {
     const { ctx, calls } = countingCtx("not-a-timestamp");
     const r = createItem({ name: "Pen" }, ctx);
