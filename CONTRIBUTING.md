@@ -55,11 +55,11 @@ gh actions-lock
 
 Changeset では変更したパッケージを選びます。公開ジョブは Changesets の公開プランに含まれるバージョンをパックして公開します。version PR には更新後のロックファイルも含まれます。
 
-公開は npm の [Trusted Publishing](https://docs.npmjs.com/trusted-publishers)（OIDC）で行うため、npm トークンは使いません。
+公開は npm の [Trusted Publishing](https://docs.npmjs.com/trusted-publishers)（OIDC）を優先します。初回公開には GitHub の `npm` Environment に設定した `NPM_TOKEN` を利用できます。
 
 ### 初回セットアップ
 
-Trusted Publishing は公開済みのパッケージごとに npmjs.com で設定します。初回公開するパッケージは、version PR のマージ後に手動で公開します。
+Trusted Publishing は公開済みのパッケージごとに npmjs.com で設定します。`npm` Environment に対象パッケージの作成・公開権限を持つ `NPM_TOKEN` がある場合は、version PR のマージで初回公開できます。手動で初回公開する場合も、version PR を先にマージします。
 
 1. npm にログインする（`npm login`）。
 2. ローカルで初回公開する。
