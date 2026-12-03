@@ -1,6 +1,6 @@
 import { createItem, type ItemId } from "@utakatakyosui/btsu/models";
 import { expect, expectTypeOf, test, vi } from "vitest";
-import { filterGarments } from "./core.js";
+import { filterGarments, suggestGarmentLabels } from "./core.js";
 import {
   createGarment,
   disposeGarment,
@@ -98,6 +98,64 @@ test("updates a garment immutably and filters by wardrobe labels", () => {
       size: "M",
     }),
   ).toEqual([]);
+});
+
+function wardrobe() {
+  const ctx = context();
+  const specs = [
+    { name: "a", category: "トップス", brand: "B" },
+    { name: "b", category: "トップス", brand: "A" },
+    { name: "c", category: "アウター", brand: "B" },
+    { name: "d", category: "トップス" },
+    { name: "e", category: "ボトムス", brand: "a" },
+    { name: "f", category: "アウター", brand: "A" },
+  ];
+  return specs.map((spec) => {
+    const garment = createGarment(spec, ctx);
+    if (!garment.ok) throw new Error(garment.error.message);
+    return garment.value;
+  });
+}
+
+test("suggests brand and category labels with counts", () => {
+  const garments = wardrobe();
+  expect(suggestGarmentLabels(garments)).toEqual({
+    brands: [
+      { label: "A", count: 2 },
+      { label: "B", count: 2 },
+      { label: "a", count: 1 },
+    ],
+    categories: [
+      { label: "トップス", count: 3 },
+      { label: "アウター", count: 2 },
+      { label: "ボトムス", count: 1 },
+    ],
+  });
+});
+
+test("label counts match filterGarments and ignore input order", () => {
+  const garments = wardrobe();
+  const suggestions = suggestGarmentLabels(garments);
+  for (const { label, count } of suggestions.brands) {
+    expect(filterGarments(garments, { brand: label })).toHaveLength(count);
+  }
+  for (const { label, count } of suggestions.categories) {
+    expect(filterGarments(garments, { category: label })).toHaveLength(count);
+  }
+  expect(suggestGarmentLabels([...garments].reverse())).toEqual(suggestions);
+  expect(suggestions.brands.reduce((sum, { count }) => sum + count, 0)).toBe(
+    garments.filter((garment) => garment.brand !== undefined).length,
+  );
+});
+
+test("suggests nothing for empty input or garments without brands", () => {
+  expect(suggestGarmentLabels([])).toEqual({ brands: [], categories: [] });
+  const [, , , noBrand] = wardrobe();
+  if (!noBrand) throw new Error("missing garment");
+  expect(suggestGarmentLabels([noBrand])).toEqual({
+    brands: [],
+    categories: [{ label: "トップス", count: 1 }],
+  });
 });
 
 function makeGarments() {

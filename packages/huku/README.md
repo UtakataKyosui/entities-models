@@ -70,6 +70,25 @@ Node.js 22 以上に対応し、ESM と型定義を同梱します。
 
 Effect v4 で服の検証や保存を組み合わせる場合は `@utakatakyosui/utils-effect` を使えます。[utils-effect の使い方](https://github.com/UtakataKyosui/entities-models/tree/main/packages/utils-effect#readme)
 
+## ブランド・カテゴリの選択候補
+
+`suggestGarmentLabels` は、渡した服で使われているブランドとカテゴリを、件数つきの選択候補として返します。服の登録や絞り込みの入力欄で、既存の表記から選べます。
+
+```ts
+import { suggestGarmentLabels } from "@utakatakyosui/huku/core";
+
+const { brands, categories } = suggestGarmentLabels(garments);
+// brands: [{ label: "ユニクロ", count: 3 }, ...]
+// categories: [{ label: "トップス", count: 5 }, ...]
+```
+
+- 同じラベルは 1 つの候補にまとめます。`count` は、そのラベルで `filterGarments` を適用した結果の件数と一致します。
+- ブランド未設定の服は `brands` に含めません。
+- 候補は件数の降順、件数が同じなら `label` の昇順（UTF-16 コードユニット順）です。入力の順序やロケールに依存しません。
+- 空の配列を渡すと、どちらも空の配列を返します。
+- 現役の服だけから候補を作るなど、対象を限る場合は先に `filterGarments` で絞った配列を渡します。
+- 候補は選択の補助です。`createGarment` と `filterGarments` では、候補にないラベルも自由に入力できます。
+
 ## エンティティ定義と既存スキーマの連携
 
 `Garment` のフィールドと制約は `GarmentSchema` で定義しています。アプリの API や DB とフィールド名・型が異なる場合は、境界で変換してから `parseGarment` に渡してください。[モデル定義と TSDoc](https://github.com/UtakataKyosui/entities-models/blob/main/packages/huku/src/garment.ts)
