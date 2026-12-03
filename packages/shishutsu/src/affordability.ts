@@ -58,6 +58,8 @@ export type PurchaseSuggestionReason =
 export type PurchaseSuggestion = Readonly<{
   plan: ExpensePlan;
   cumulative: DecimalMoney;
+  /** Amount still needed at startMonth in the cumulative currency, or null without funds data. */
+  shortfall: string | null;
   suggestedMonth: YearMonth | null;
   reason: PurchaseSuggestionReason;
   meetsDeadline: boolean | null;
@@ -95,10 +97,9 @@ function formatMonth(index: number): YearMonth {
 
 /** Whole months of savings needed to cover `cumulative`, or `null` if never. */
 function monthsNeeded(
-  cumulative: string,
+  shortfall: Decimal,
   funds: AvailableFunds,
 ): Decimal | null {
-  const shortfall = new D(cumulative).minus(funds.balance);
   if (shortfall.lte(0)) return new D(0);
   const savings = new D(funds.monthlySavings);
   if (savings.isZero()) return null;
@@ -233,14 +234,20 @@ function suggestFromValidatedFunds(
   const suggest = (
     plan: ExpensePlan,
     total: DecimalMoney,
-  ): Pick<PurchaseSuggestion, "suggestedMonth" | "reason"> => {
+  ): Pick<PurchaseSuggestion, "suggestedMonth" | "reason" | "shortfall"> => {
     const available = fundsByCurrency.get(total.currency);
     if (available === undefined) {
-      return { suggestedMonth: null, reason: "no_funds" };
+      return { suggestedMonth: null, reason: "no_funds", shortfall: null };
     }
-    const months = monthsNeeded(total.amount, available);
+    const gap = D.max(0, new D(total.amount).minus(available.balance));
+    const shortfall = gap.toFixed();
+    const months = monthsNeeded(gap, available);
     if (months === null || months.gt(lastMonthIndex - startIndex)) {
-      return { suggestedMonth: null, reason: "insufficient_savings" };
+      return {
+        suggestedMonth: null,
+        reason: "insufficient_savings",
+        shortfall,
+      };
     }
     const earliest =
       plan.earliestDate === undefined
@@ -250,6 +257,7 @@ function suggestFromValidatedFunds(
       suggestedMonth: formatMonth(
         Math.max(startIndex + months.toNumber(), earliest),
       ),
+      shortfall,
       reason: "affordable",
     };
   };
@@ -257,7 +265,7 @@ function suggestFromValidatedFunds(
   return ok(
     Object.freeze(
       cumulative.value.map(({ plan, cumulative: total }) => {
-        const { suggestedMonth, reason } = suggest(plan, total);
+        const { suggestedMonth, reason, shortfall } = suggest(plan, total);
         const meetsDeadline =
           suggestedMonth === null || plan.deadline === undefined
             ? null
@@ -265,6 +273,7 @@ function suggestFromValidatedFunds(
         return Object.freeze({
           plan,
           cumulative: total,
+          shortfall,
           suggestedMonth,
           reason,
           meetsDeadline,

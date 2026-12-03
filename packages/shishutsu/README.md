@@ -58,19 +58,19 @@ const sum = sumDecimalMoney([
 
 ## フィールドの制約
 
-| フィールド               | 必須 | 制約                                                                                                            |
-| ------------------------ | ---- | --------------------------------------------------------------------------------------------------------------- |
-| `id`                     | 必須 | 空でない文字列。`createExpensePlan` が付与                                                                      |
-| `title`                  | 必須 | 前後の空白を除いて 1〜200 文字                                                                                  |
-| `category`               | 任意 | `title` と同じラベル。`家電` のような自由なラベル                                                               |
-| `notes`                  | 任意 | 2000 文字以下。空文字も可、空白は保持                                                                           |
-| `estimate`               | 必須 | 見積額。`{ amount, currency }` の 10 進数金額（[金額の形式](#金額の形式)）                                      |
-| `priority`               | 必須 | `high` / `medium` / `low`。作成時に省略すると `medium`                                                          |
-| `earliestDate`           | 任意 | `YYYY-MM-DD`。これより前には買わない日（購入可能になる日）                                                      |
-| `deadline`               | 任意 | `YYYY-MM-DD`。この日までに買いたい日。`earliestDate` と両方あるときは `earliestDate` 以降                       |
-| `status`                 | 必須 | `planned` / `purchased` / `cancelled`。作成時は `planned`                                                       |
-| `purchase`               | 条件 | `{ date, amount }`。`date` は `YYYY-MM-DD`、`amount` は 10 進数金額。`status` が `purchased` のときだけ存在する |
-| `createdAt`、`updatedAt` | 必須 | UTC の ISO 8601 日時（ミリ秒 3 桁、`Z` 終端）                                                                   |
+| フィールド               | 必須 | 制約                                                                                                                                           |
+| ------------------------ | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | 必須 | 空でない文字列。`createExpensePlan` が付与                                                                                                     |
+| `title`                  | 必須 | 前後の空白を除いて 1〜200 文字                                                                                                                 |
+| `category`               | 任意 | `title` と同じラベル。`家電` のような自由なラベル                                                                                              |
+| `notes`                  | 任意 | 2000 文字以下。空文字も可、空白は保持                                                                                                          |
+| `estimate`               | 必須 | 見積額。`{ amount, currency }` の 10 進数金額（[金額の形式](#金額の形式)）                                                                     |
+| `priority`               | 必須 | `high` / `medium` / `low`。作成時に省略すると `medium`                                                                                         |
+| `earliestDate`           | 任意 | `YYYY-MM-DD`。これより前には買わない日（購入可能になる日）                                                                                     |
+| `deadline`               | 任意 | `YYYY-MM-DD`。この日までに買いたい日。`earliestDate` と両方あるときは `earliestDate` 以降                                                      |
+| `status`                 | 必須 | `planned` / `purchased` / `cancelled`。作成時は `planned`                                                                                      |
+| `purchase`               | 条件 | `{ date, amount }`。`date` は `YYYY-MM-DD` で作成日以降、`amount` は見積額と同じ通貨の 10 進数金額。`status` が `purchased` のときだけ存在する |
+| `createdAt`、`updatedAt` | 必須 | UTC の ISO 8601 日時（ミリ秒 3 桁、`Z` 終端）                                                                                                  |
 
 任意項目が未設定のときはキーを省略します。`category: undefined` のように値が `undefined` のキーは検証エラーになります。
 
@@ -84,7 +84,7 @@ const sum = sumDecimalMoney([
 | `cancelExpensePlan`    | `planned`                 | `cancelled` | 予定を取り消す                               |
 | `reopenExpensePlan`    | `purchased` / `cancelled` | `planned`   | `purchase` を削除する                        |
 
-上記以外の遷移は `INVALID_TRANSITION`（`details: { from, to }`）を返します。購入済みの予定を取り消すには、いったん `reopenExpensePlan` で `planned` に戻します。どの操作も入力の予定を検証してから `updatedAt` を更新し、入力は変更しません。購入記録が不正な場合は `VALIDATION_FAILED` です。
+上記以外の遷移は `INVALID_TRANSITION`（`details: { from, to }`）を返します。購入日には予定の作成日以降の日付を指定し、購入額には見積額と同じ通貨を指定します。購入済みの予定を取り消すには、いったん `reopenExpensePlan` で `planned` に戻します。どの操作も入力の予定を検証してから `updatedAt` を更新し、入力は変更しません。購入記録が不正な場合は `VALIDATION_FAILED` です。
 
 ## 絞り込みと並び順
 
@@ -135,6 +135,7 @@ for (const item of suggestions.value) {
 - 不足額（累計 − 残高）が 0 以下なら `startMonth` です。不足する場合は、積立が `startMonth` の翌月から毎月入るものとして、不足額 ÷ 積立額を切り上げた月数 `k` を足した月（`startMonth` + `k` か月）を返します。計算は 10 進数で正確に行います。
 - `earliestDate` の月のほうが遅い場合は、その月にします。
 - `reason` は、月が決まれば `affordable`、積立額が 0 で賄えない場合や 9999-12 を超える場合は `insufficient_savings`（`suggestedMonth: null`）、その通貨の資金がなければ `no_funds`（`suggestedMonth: null`）です。
+- `shortfall` は開始月の不足額（同じ通貨で優先順に並べた累計額から現在の残高を引いた額）です。残高で足りる場合は `"0"`、その通貨の資金が未登録なら `null` です。
 - `meetsDeadline` は、提案月が `deadline` の月以前なら `true`、後なら `false` です。期限がない場合や提案月がない場合は `null` です。
 - 資金は `AvailableFundsSchema`（`{ currency, balance, monthlySavings }`、金額は 10 進数の文字列）、月は `YearMonthSchema`（`YYYY-MM`）で検証します。不正な値や、同じ通貨の資金が複数ある場合は `VALIDATION_FAILED` を返します。通貨の換算は行いません。
 

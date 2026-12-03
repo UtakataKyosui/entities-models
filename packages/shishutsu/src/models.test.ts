@@ -125,6 +125,63 @@ describe("parseExpensePlan", () => {
     ).toBe(true);
   });
 
+  it("requires a purchase amount in the estimate currency", () => {
+    const plan = unwrap(createExpensePlan(input, ctx()));
+    expect(
+      parseExpensePlan({
+        ...plan,
+        status: "purchased",
+        purchase: {
+          date: "2026-05-01",
+          amount: { amount: "1", currency: "USD" },
+        },
+      }),
+    ).toMatchObject({
+      ok: false,
+      error: {
+        code: "VALIDATION_FAILED",
+        details: {
+          issues: [
+            expect.objectContaining({
+              path: ["purchase", "amount", "currency"],
+            }),
+          ],
+        },
+      },
+    });
+  });
+
+  it("requires purchase date on or after the plan creation date", () => {
+    const plan = unwrap(createExpensePlan(input, ctx()));
+    const invalid = parseExpensePlan({
+      ...plan,
+      status: "purchased",
+      purchase: {
+        date: "2026-03-04",
+        amount: { amount: "1", currency: "JPY" },
+      },
+    });
+    expect(invalid).toMatchObject({
+      ok: false,
+      error: {
+        code: "VALIDATION_FAILED",
+        details: {
+          issues: [expect.objectContaining({ path: ["purchase", "date"] })],
+        },
+      },
+    });
+    expect(
+      parseExpensePlan({
+        ...plan,
+        status: "purchased",
+        purchase: {
+          date: "2026-03-05",
+          amount: { amount: "1", currency: "JPY" },
+        },
+      }).ok,
+    ).toBe(true);
+  });
+
   it("rejects unknown keys and explicit undefined optional fields", () => {
     const plan = unwrap(createExpensePlan(input, ctx()));
     expect(parseExpensePlan({ ...plan, extra: 1 }).ok).toBe(false);

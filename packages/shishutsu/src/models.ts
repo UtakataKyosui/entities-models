@@ -115,6 +115,24 @@ export const ExpensePlanSchema = expensePlanFields
       path: ["purchase"],
     },
   )
+  .refine(
+    (plan) =>
+      plan.purchase === undefined ||
+      plan.purchase.amount.currency === plan.estimate.currency,
+    {
+      message: "purchase amount must use the estimate currency",
+      path: ["purchase", "amount", "currency"],
+    },
+  )
+  .refine(
+    (plan) =>
+      plan.purchase === undefined ||
+      plan.purchase.date >= plan.createdAt.slice(0, 10),
+    {
+      message: "purchase date must not be before createdAt",
+      path: ["purchase", "date"],
+    },
+  )
   .readonly();
 /** A validated planned expense. See {@link ExpensePlanSchema} for field constraints. */
 export type ExpensePlan = z.infer<typeof ExpensePlanSchema>;

@@ -69,7 +69,9 @@ function transition(
 
 /**
  * Marks a planned expense as purchased. `amount` defaults to the plan's estimate.
- * Other statuses yield `INVALID_TRANSITION`; an invalid purchase yields `VALIDATION_FAILED`.
+ * The purchase date must not precede the plan's creation date, and the amount must use
+ * the estimate currency. Other statuses yield `INVALID_TRANSITION`; invalid purchase
+ * details yield `VALIDATION_FAILED`.
  */
 export function markExpensePurchased(
   plan: ExpensePlan,
