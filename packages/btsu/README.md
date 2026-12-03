@@ -98,6 +98,22 @@ if (!parsed.ok) {
 }
 ```
 
+既存のタグは `updateTag` で名前と色を更新できます。`id` と `createdAt` は変わらず、`updatedAt` だけが注入した時計の時刻になります。`color: null` で色を解除し、省略した項目は現在の値のままです。アイテムは `tagIds` でタグを参照するので、改名・再配色で `Item.tagIds` を書き換える必要はありません。空の名前や `#RRGGBB` 以外の色は `VALIDATION_FAILED` を返し、元のタグは変わりません。
+
+```ts
+import {
+  createTag,
+  defaultContext,
+  updateTag,
+} from "@utakatakyosui/btsu/models";
+
+const tag = createTag({ name: "防災用品", color: "#336699" }, defaultContext);
+if (!tag.ok) throw new Error(tag.error.message);
+
+const renamed = updateTag(tag.value, { name: "非常用" }, defaultContext);
+const plain = updateTag(tag.value, { color: null }, defaultContext); // 色を解除
+```
+
 ### @utakatakyosui/btsu/core: 在庫操作と永続化
 
 在庫操作は `Result<StockChange>`（更新後の `item` と履歴イベント `movement`）を返します。貸出・返却は `loan` も含む `Result<LoanChange>` を返します。`commitChange` でまとめてストアに保存します。
