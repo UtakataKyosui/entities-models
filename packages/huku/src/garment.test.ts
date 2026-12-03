@@ -3,9 +3,11 @@ import { expect, expectTypeOf, test, vi } from "vitest";
 import { filterGarments } from "./core.js";
 import {
   createGarment,
+  disposeGarment,
   fixedClock,
   type GarmentId,
   parseGarment,
+  restoreGarment,
   sequentialIdGenerator,
   updateGarment,
 } from "./index.js";
@@ -95,5 +97,121 @@ test("updates a garment immutably and filters by wardrobe labels", () => {
       category: "トップス",
       size: "M",
     }),
+  ).toEqual([]);
+});
+
+function makeGarments() {
+  const ctx = context();
+  const shirt = createGarment(input, ctx);
+  const coat = createGarment({ name: "コート", category: "アウター" }, ctx);
+  if (!shirt.ok) throw new Error(shirt.error.message);
+  if (!coat.ok) throw new Error(coat.error.message);
+  return { shirt: shirt.value, coat: coat.value };
+}
+
+test("parses records saved without a disposal as active garments", () => {
+  const { shirt } = makeGarments();
+  const parsed = parseGarment(JSON.parse(JSON.stringify(shirt)));
+  expect(parsed).toEqual({ ok: true, value: shirt });
+  expect(shirt).not.toHaveProperty("disposal");
+});
+
+test("disposes of a garment, keeping its record, and restores it", () => {
+  const { shirt } = makeGarments();
+  const later = "2026-02-03T04:05:06.000Z";
+  const disposed = disposeGarment(
+    shirt,
+    { reason: "given" },
+    {
+      clock: fixedClock(later),
+    },
+  );
+  if (!disposed.ok) throw new Error(disposed.error.message);
+  expect(disposed.value).toEqual({
+    ...shirt,
+    disposal: { reason: "given", date: "2026-02-03" },
+    updatedAt: later,
+  });
+  expect(Object.isFrozen(disposed.value.disposal)).toBe(true);
+  expect(shirt).not.toHaveProperty("disposal");
+  expect(parseGarment(JSON.parse(JSON.stringify(disposed.value)))).toEqual(
+    disposed,
+  );
+
+  const edited = updateGarment(
+    disposed.value,
+    { notes: "メモ" },
+    {
+      clock: fixedClock(later),
+    },
+  );
+  expect(edited).toMatchObject({
+    ok: true,
+    value: { disposal: { reason: "given", date: "2026-02-03" } },
+  });
+
+  const restored = restoreGarment(disposed.value, {
+    clock: fixedClock("2026-03-01T00:00:00.000Z"),
+  });
+  expect(restored).toEqual({
+    ok: true,
+    value: { ...shirt, updatedAt: "2026-03-01T00:00:00.000Z" },
+  });
+});
+
+test("uses an explicit disposal date and validates it", () => {
+  const { shirt } = makeGarments();
+  const ctx = { clock: fixedClock(at) };
+  expect(
+    disposeGarment(shirt, { reason: "sold", date: "2025-12-31" }, ctx),
+  ).toMatchObject({
+    ok: true,
+    value: { disposal: { reason: "sold", date: "2025-12-31" } },
+  });
+  expect(
+    disposeGarment(shirt, { reason: "sold", date: "2025-02-30" }, ctx),
+  ).toMatchObject({ ok: false, error: { code: "VALIDATION_FAILED" } });
+  expect(disposeGarment(shirt, { reason: "lost" as never }, ctx)).toMatchObject(
+    { ok: false, error: { code: "VALIDATION_FAILED" } },
+  );
+  expect(
+    parseGarment({ ...shirt, disposal: { reason: "sold" } }),
+  ).toMatchObject({ ok: false, error: { code: "VALIDATION_FAILED" } });
+});
+
+test("rejects repeated disposal and restoring an active garment", () => {
+  const { shirt } = makeGarments();
+  const ctx = { clock: fixedClock(at) };
+  const disposed = disposeGarment(shirt, { reason: "discarded" }, ctx);
+  if (!disposed.ok) throw new Error(disposed.error.message);
+  expect(disposeGarment(disposed.value, { reason: "sold" }, ctx)).toMatchObject(
+    { ok: false, error: { code: "INVALID_TRANSITION" } },
+  );
+  expect(restoreGarment(shirt, ctx)).toMatchObject({
+    ok: false,
+    error: { code: "INVALID_TRANSITION" },
+  });
+});
+
+test("filters active or disposed garments and keeps existing filters", () => {
+  const { shirt, coat } = makeGarments();
+  const disposed = disposeGarment(
+    shirt,
+    { reason: "given" },
+    {
+      clock: fixedClock(at),
+    },
+  );
+  if (!disposed.ok) throw new Error(disposed.error.message);
+  const all = [disposed.value, coat];
+
+  expect(filterGarments(all)).toEqual(all);
+  expect(filterGarments(all, { category: "トップス" })).toEqual([
+    disposed.value,
+  ]);
+  expect(filterGarments(all, { disposed: false })).toEqual([coat]);
+  expect(filterGarments(all, { disposed: true })).toEqual([disposed.value]);
+  expect(
+    filterGarments(all, { disposed: false, category: "トップス" }),
   ).toEqual([]);
 });
