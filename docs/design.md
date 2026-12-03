@@ -4,19 +4,20 @@
 
 ## パッケージの責務
 
-| パッケージ     | 責務                                                                 |
-| -------------- | -------------------------------------------------------------------- |
-| `utils-core`   | Result・エラー・検証・共通スキーマ・時刻・ID・永続化・汎用リポジトリ |
-| `btsu`         | 持ち物のモデル、在庫・貸出操作、検索・ツリー、InventoryStore         |
-| `huku`         | 服のモデル、作成・編集・絞り込み                                     |
-| `kurashi`      | 定期タスクのモデル、Temporal による繰り返し計算、状態と履歴          |
-| `utils-effect` | 共通 Result と Effect v4 の相互変換、Effect による永続化             |
+| パッケージ     | 責務                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| `utils-core`   | Result・エラー・検証・共通スキーマ・時刻・ID・永続化・汎用リポジトリ                        |
+| `btsu`         | 持ち物のモデル、在庫・貸出操作、検索・ツリー、InventoryStore                                |
+| `huku`         | 服のモデル、作成・編集・絞り込み                                                            |
+| `kurashi`      | 定期タスクのモデル、Temporal による繰り返し計算、状態と履歴                                 |
+| `shishutsu`    | 支出予定と資産のモデル、decimal.js による 10 進数金額の計算、購入状態と合計、購入時期の目安 |
+| `utils-effect` | 共通 Result と Effect v4 の相互変換、Effect による永続化                                    |
 
 ドメインパッケージと Effect アダプターは `utils-core` に依存します。Effect の依存はアダプター内に閉じ、純粋なモデルパッケージには持ち込みません。
 
 ## 0. Workspace rules
 
-- The pnpm workspace publishes ESM packages built with Rslib. `packages/btsu`, `packages/huku` and `packages/kurashi` expose domain models and core logic. `packages/utils-effect` publishes the shared Effect adapters as `@utakatakyosui/utils-effect`.
+- The pnpm workspace publishes ESM packages built with Rslib. `packages/btsu`, `packages/huku`, `packages/kurashi` and `packages/shishutsu` expose domain models and core logic. `packages/utils-effect` publishes the shared Effect adapters as `@utakatakyosui/utils-effect`.
 - Shared results, errors, schemas, validation, contexts, persistence and generic repositories live in `packages/utils-core`. All domain packages and the Effect adapter depend on `@utakatakyosui/utils-core`; only the adapter requires `effect` as a peer dependency. Other domain packages have no runtime dependency on `btsu`. Existing shared exports from `btsu/models` and `btsu/core` remain compatible re-exports. Inventory stores and stock operations stay in `btsu`.
 - Relative imports use the `.js` extension (`import { x } from "./result.js"`), as NodeNext resolution requires.
 - Test files sit next to the source (`foo.ts` → `foo.test.ts`) and use vitest (`import { describe, expect, it } from "vitest"`). Tests import the module under test directly (`./stock.js`), never through `index.ts`.
@@ -35,6 +36,7 @@
 | Timestamps            | `type Timestamp = string` (not branded). The format is **exactly** `Date.prototype.toISOString()`: UTC, `Z`, milliseconds, e.g. `2026-01-02T03:04:05.678Z`. Schema: `z.iso.datetime({ precision: 3 })`. Because of this fixed format, lexicographic comparison equals chronological comparison and may be used.                                                                                                                                                                                                                                                                         |
 | Calendar dates        | `type IsoDate = string`, `YYYY-MM-DD`. Schema: `z.iso.date()`. Used for `expiresAt` and `purchase.date`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Money                 | `{ amount: number; currency: string }`. `amount` is an integer in **minor units** (JPY 1500 → `1500`, USD 12.34 → `1234`) and must be ≥ 0. `currency` is an ISO-4217 code matching `/^[A-Z]{3}$/`.                                                                                                                                                                                                                                                                                                                                                                                      |
+| Decimal money         | `shishutsu` uses `DecimalMoney` (`{ amount: string; currency: string }`) instead of `Money`. `amount` is a canonical non-negative decimal string with at most 15 integer and 6 fractional digits (`"1500.50"` → `"1500.5"`). Arithmetic uses a module-local `decimal.js` clone; `Decimal` never appears in public types. Totals may exceed the digit limit. See [shishutsu](../packages/shishutsu/README.md).                                                                                                                                                                           |
 | Quantity              | `number`, finite, ≥ 0. Decimals are allowed (e.g. 0.5 l). No rounding is done anywhere.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Optional fields       | Under `exactOptionalPropertyTypes`, "absent" means **the key is omitted**, never `undefined`. To clear a field, build a new object without the key (destructure it out). Never write `{ ...x, locationId: undefined }`. **Every optional schema field uses `.exactOptional()`, never `.optional()`.** In zod 4.6, `.optional()` infers `field?: T \| undefined`, which is not assignable to `field?: T` under exactOptionalPropertyTypes and would break `TreeEntity` and other structural types. `.exactOptional()` infers `field?: T` and rejects an explicit `undefined` at runtime. |
 | Immutability          | Entities are plain JSON-serializable objects. Types are deep-readonly: use `.readonly()` on object schemas and `z.array(...).readonly()` for arrays. Functions never mutate their inputs. They return new objects.                                                                                                                                                                                                                                                                                                                                                                      |

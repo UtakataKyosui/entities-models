@@ -71,6 +71,7 @@ Trusted Publishing は公開済みのパッケージごとに npmjs.com で設�
    pnpm --filter @utakatakyosui/btsu publish
    pnpm --filter @utakatakyosui/huku publish
    pnpm --filter @utakatakyosui/kurashi publish
+   pnpm --filter @utakatakyosui/shishutsu publish
    pnpm --filter @utakatakyosui/utils-effect publish
    ```
 

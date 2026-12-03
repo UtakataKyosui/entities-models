@@ -56,7 +56,13 @@ test("published shared and domain entry points work without btsu installed", () 
     }
   }
   try {
-    for (const name of ["utils-core", "huku", "kurashi", "utils-effect"]) {
+    for (const name of [
+      "utils-core",
+      "huku",
+      "kurashi",
+      "shishutsu",
+      "utils-effect",
+    ]) {
       install(`@utakatakyosui/${name}`, join(packages, name));
     }
     const script = join(temp, "smoke.mjs");
@@ -71,6 +77,12 @@ test("published shared and domain entry points work without btsu installed", () 
       import "@utakatakyosui/kurashi";
       import "@utakatakyosui/kurashi/models";
       import "@utakatakyosui/kurashi/core";
+      import { createAsset } from "@utakatakyosui/shishutsu";
+      import "@utakatakyosui/shishutsu/models";
+      import {
+        suggestPurchaseMonthsFromAssets,
+        sumDecimalMoney,
+      } from "@utakatakyosui/shishutsu/core";
       import { toEffect } from "@utakatakyosui/utils-effect";
       import { Effect } from "effect";
       const garment = createGarment({ name: "Shirt", category: "Tops" }, defaultContext);
@@ -79,6 +91,21 @@ test("published shared and domain entry points work without btsu installed", () 
       assert.deepEqual(await getOrError(repo, garment.value.id, "Garment"), garment);
       assert.deepEqual(await persist(ok(2), n => n + 1), ok(3));
       assert.equal(await Effect.runPromise(toEffect(ok(4))), 4);
+      const total = sumDecimalMoney([
+        { amount: "0.1", currency: "USD" },
+        { amount: "0.2", currency: "USD" },
+      ]);
+      assert.equal(total.ok, true);
+      assert.deepEqual(total.value, [{ amount: "0.3", currency: "USD" }]);
+      const asset = createAsset(
+        { name: "Wallet", kind: "cash", balance: { amount: "100", currency: "USD" } },
+        defaultContext,
+      );
+      assert.equal(asset.ok, true);
+      assert.deepEqual(
+        suggestPurchaseMonthsFromAssets([], [asset.value], "2026-04"),
+        ok([]),
+      );
     `,
     );
     const result = spawnSync(process.execPath, [script], { encoding: "utf8" });

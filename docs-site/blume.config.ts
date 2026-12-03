@@ -5,7 +5,8 @@ const site = process.env.DOCS_SITE_URL?.trim();
 
 export default defineConfig({
   title: "entities-models",
-  description: "持ち物・服・生活の定期タスクを扱う TypeScript ライブラリ",
+  description:
+    "持ち物・服・生活の定期タスク・支出予定を扱う TypeScript ライブラリ",
   ...(site ? { deployment: { site } } : {}),
   content: {
     sources: [
