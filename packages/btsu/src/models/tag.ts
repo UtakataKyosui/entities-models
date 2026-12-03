@@ -79,3 +79,57 @@ export function createTag(input: CreateTagInput, ctx: OpContext): Result<Tag> {
     updatedAt: now,
   });
 }
+
+/**
+ * Changes for {@link updateTag}.
+ *
+ * @remarks
+ * Per key: absent (or `undefined`) = keep the current value; a value = set it. `color: null` removes the
+ * color. `name` is required on {@link Tag}, so it cannot be `null`.
+ */
+export type TagPatch = {
+  name?: string | undefined;
+  color?: string | null | undefined;
+};
+
+/** Tag fields checked by {@link updateTag} before the clock is read (everything except `updatedAt`). */
+const TagWithoutUpdatedAtSchema = TagSchema.unwrap().omit({ updatedAt: true });
+
+/**
+ * Returns a copy of `tag` with a new name and/or color, keeping `id` and `createdAt`.
+ *
+ * @remarks
+ * - Per key: absent or `undefined` = keep; `color: null` = remove the color; a value = set (see {@link TagPatch}).
+ *   Keys outside {@link TagPatch} (e.g. `id`, `createdAt`) are ignored.
+ * - The patched tag is validated with the same rules as {@link createTag} (trimmed name of 1..50 chars,
+ *   `#RRGGBB` color). On failure `VALIDATION_FAILED` is returned, `ctx.clock.now()` is not called and `tag`
+ *   is unchanged. Otherwise `updatedAt` = `ctx.clock.now()` (called once). `ctx.ids` is not used.
+ * - Items refer to tags by id, so renaming or recoloring a tag needs no change to `Item.tagIds`.
+ * - `updatedAt` changes even if the patch changes nothing; no `NO_CHANGE` error is returned.
+ * - `tag` is not mutated.
+ *
+ * @param tag - The current tag.
+ * @param patch - Fields to change.
+ * @param ctx - Clock source (only `ctx.clock` is used).
+ * @returns `ok(updatedTag)`, or `err` with code `VALIDATION_FAILED` (e.g. empty name, bad color).
+ *
+ * @example
+ * ```ts
+ * declare const tag: Tag;
+ * const renamed = updateTag(tag, { name: "非常用", color: "#ff8800" }, defaultContext);
+ * const plain = updateTag(tag, { color: null }, defaultContext); // remove the color
+ * ```
+ */
+export function updateTag(
+  tag: Tag,
+  patch: TagPatch,
+  ctx: OpContext,
+): Result<Tag> {
+  const next: Record<string, unknown> = { ...tag };
+  if (patch.name !== undefined) next.name = patch.name;
+  if (patch.color === null) delete next.color;
+  else if (patch.color !== undefined) next.color = patch.color;
+  const checked = parseWith(TagWithoutUpdatedAtSchema, next);
+  if (!checked.ok) return checked;
+  return parseWith(TagSchema, { ...next, updatedAt: ctx.clock.now() });
+}
