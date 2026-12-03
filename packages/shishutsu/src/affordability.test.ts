@@ -292,6 +292,30 @@ function assets(...inputs: CreateAssetInput[]): Asset[] {
 }
 
 describe("availableFundsFromAssets", () => {
+  it("rejects duplicate asset IDs before aggregating their balances", () => {
+    const [account] = assets({
+      name: "普通預金",
+      kind: "bank",
+      balance: yen("50000"),
+    }) as [Asset];
+    const repeated = [account, account];
+    const expected = {
+      ok: false,
+      error: {
+        code: "VALIDATION_FAILED",
+        details: { issues: [expect.objectContaining({ path: [1, "id"] })] },
+      },
+    };
+    expect(availableFundsFromAssets(repeated)).toMatchObject(expected);
+    expect(
+      suggestPurchaseMonthsFromAssets(
+        plans({ title: "冷蔵庫", estimate: yen("80000") }),
+        repeated,
+        "2026-04",
+      ),
+    ).toMatchObject(expected);
+  });
+
   it("sums usable assets per currency, sorted by currency code", () => {
     const list = assets(
       {
@@ -368,6 +392,7 @@ describe("availableFundsFromAssets", () => {
     }) as [Asset];
     const broken = {
       ...asset,
+      id: "asset-2",
       monthlyContribution: usd("1"),
     } as Asset;
     expect(availableFundsFromAssets([asset, broken])).toMatchObject({

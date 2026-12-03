@@ -142,14 +142,29 @@ export function suggestPurchaseMonths(
   return suggestFromValidatedFunds(plans, checkedFunds.value, start.value);
 }
 
-const AssetListSchema = z.array(AssetSchema).readonly();
+const AssetListSchema = z
+  .array(AssetSchema)
+  .readonly()
+  .superRefine((assets, ctx) => {
+    const seen = new Set<Asset["id"]>();
+    assets.forEach(({ id }, index) => {
+      if (seen.has(id)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Duplicate asset ID",
+          path: [index, "id"],
+        });
+      }
+      seen.add(id);
+    });
+  });
 
 /**
  * Totals the registered assets that may pay for planned expenses, one entry per currency.
  *
  * @remarks
- * Every asset is validated against {@link AssetSchema}; an invalid one yields
- * `VALIDATION_FAILED` with the array index in the issue path. Assets with
+ * Every asset is validated against {@link AssetSchema}; invalid assets and duplicate
+ * IDs yield `VALIDATION_FAILED` with the array index in the issue path. Assets with
  * `usableForPurchases: false` are ignored, so a currency held only in such assets gets no
  * entry. `balance` is the exact sum of the balances and `monthlySavings` the sum of the
  * `monthlyContribution` amounts (`"0"` when none is set). Entries are sorted by currency

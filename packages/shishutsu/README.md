@@ -194,7 +194,7 @@ const suggestions = suggestPurchaseMonthsFromAssets(plans, assets, "2026-11");
 
 - `parseAsset` は JSON や永続化データの検証に使えます。任意項目が未設定のときはキーを省略し、未知のキーは検証エラーです。
 - `updateAsset` は `name`・`kind`・`balance`・`monthlyContribution`・`usableForPurchases`・`notes` を変更します。省略したキーや `undefined` は値を維持し、`null` は `monthlyContribution`・`notes` を削除します。`balance` の通貨を変える場合は `monthlyContribution` も同じ通貨にするか削除します。検証してから時刻を取得します。
-- `availableFundsFromAssets` は各資産を検証し、`usableForPurchases: false` の資産を除いて通貨ごとに集計します。`balance` は残高の合計、`monthlySavings` は `monthlyContribution` の合計（なければ `"0"`）で、通貨コード順に返します。不正な資産は `VALIDATION_FAILED`（`path` の先頭が配列の位置）です。
+- `availableFundsFromAssets` は各資産を検証し、`usableForPurchases: false` の資産を除いて通貨ごとに集計します。`balance` は残高の合計、`monthlySavings` は `monthlyContribution` の合計（なければ `"0"`）で、通貨コード順に返します。不正な資産や重複する資産 ID は `VALIDATION_FAILED`（`path` の先頭が配列の位置）になります。
 - 集計額は `AvailableFundsSchema` の上限（整数 15 桁）を超えることがあります。その場合 `suggestPurchaseMonths` に渡すと `VALIDATION_FAILED` になりますが、`suggestPurchaseMonthsFromAssets` は集計額をそのまま使います。資産から計算するときは `suggestPurchaseMonthsFromAssets` を使ってください。
 - OpenAPI では `kind` を `enum: [cash, bank, investment, other]`、`usableForPurchases` を `boolean`、金額を `estimate` と同じ文字列の形で表します。Drizzle では金額列を `numeric(21, 6)`（SQLite は `text`）と通貨列に分けて保存し、読み込み時に `{ amount, currency }` にまとめてから `parseAsset` に渡します。
 
