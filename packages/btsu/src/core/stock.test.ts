@@ -57,13 +57,18 @@ function makeCtx(at: string = NOW, prefix = "id"): CountingCtx {
   return { clock: countingClock, ids: countingIds, calls };
 }
 
-function makeItem(overrides: Partial<CreateItemInput> = {}): Item {
+function makeItem(
+  overrides: Omit<Partial<CreateItemInput>, "status"> & {
+    status?: ItemStatus;
+  } = {},
+): Item {
+  const { status, ...input } = overrides;
   const r = createItem(
-    { name: "Milk", quantity: 5, ...overrides },
+    { name: "Milk", quantity: 5, ...input },
     { clock: fixedClock(CREATED), ids: sequentialIdGenerator("item") },
   );
   if (!r.ok) throw new Error(r.error.message);
-  return r.value;
+  return status === undefined ? r.value : { ...r.value, status };
 }
 
 /** Deep-freezes and snapshots, so mutation either throws or is detected. */
@@ -741,6 +746,31 @@ describe("lendItem", () => {
       lendItem(makeItem(), { borrower: "Bob" }, ctx),
       "VALIDATION_FAILED",
     );
+  });
+});
+
+describe("lendItem → returnItem round trip", () => {
+  it("returns an item created through createItem", () => {
+    const created = createItem(
+      { name: "カメラ" },
+      { clock: fixedClock(CREATED), ids: sequentialIdGenerator("item") },
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const lent = lendItem(created.value, { borrower: "Alice" }, makeCtx());
+    expect(lent.ok).toBe(true);
+    if (!lent.ok) return;
+    expect(lent.value.item.status).toBe("lent");
+    const returned = returnItem(
+      lent.value.item,
+      lent.value.loan,
+      {},
+      makeCtx("2026-01-02T00:00:00.000Z"),
+    );
+    expect(returned.ok).toBe(true);
+    if (!returned.ok) return;
+    expect(returned.value.item.status).toBe("active");
+    expect(returned.value.loan.returnedAt).toBe("2026-01-02T00:00:00.000Z");
   });
 });
 

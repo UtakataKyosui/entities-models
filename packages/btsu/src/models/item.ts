@@ -2,7 +2,9 @@ import type { OpContext, Result } from "@utakatakyosui/utils-core";
 import {
   type Attributes,
   AttributesSchema,
+  domainError,
   dropUndefined,
+  err,
   type IsoDate,
   IsoDateSchema,
   MoneySchema,
@@ -26,7 +28,8 @@ import {
  *
  * @remarks
  * - `"active"` — owned and in use/stock; the only status in which quantity can be changed.
- * - `"lent"` — lent out; has exactly one open {@link Loan}. Enter/leave only via core `lendItem` / `returnItem`.
+ * - `"lent"` — lent out; has exactly one open {@link Loan}. Enter/leave only via core `lendItem` / `returnItem`;
+ *   {@link createItem} rejects it.
  * - `"lost"` — missing; can be set back to `"active"`.
  * - `"disposed"` — thrown away, sold or given away. Terminal: no transition out.
  * - `"archived"` — kept as a record but hidden from normal use; can be set back to `"active"`.
@@ -167,8 +170,8 @@ export type CreateItemInput = OptionalItemFields & {
   name: string;
   /** Default 1. */
   quantity?: number | undefined;
-  /** Default "active". */
-  status?: ItemStatus | undefined;
+  /** Default "active". `"lent"` is rejected: lend an active item with core `lendItem`. */
+  status?: Exclude<ItemStatus, "lent"> | undefined;
   /** Default []. */
   tagIds?: readonly TagId[] | undefined;
 };
@@ -185,6 +188,16 @@ const ItemWithoutUpdatedAtSchema = ItemSchema.unwrap().omit({
   updatedAt: true,
 });
 
+function lentWithoutLoan(): Result<never> {
+  const message =
+    'status "lent" requires an open loan; create the item as "active" and call lendItem';
+  return err(
+    domainError("VALIDATION_FAILED", `✖ ${message}\n  → at status`, {
+      issues: [{ code: "custom", path: ["status"], message }],
+    }),
+  );
+}
+
 /**
  * Creates a new {@link Item} with a generated ID and timestamps.
  *
@@ -194,6 +207,9 @@ const ItemWithoutUpdatedAtSchema = ItemSchema.unwrap().omit({
  *   absent, so they fall back to the default (or are left out of the item).
  * - The caller's fields are validated first. On failure `VALIDATION_FAILED` is returned and neither
  *   `ctx.ids.generate()` nor `ctx.clock.now()` is called.
+ * - `status: "lent"` is rejected with `VALIDATION_FAILED` (`details.issues[0].path` is `["status"]`): a lent item
+ *   needs an open {@link Loan}, which only core `lendItem` creates. Create the item as `"active"`, then lend it.
+ *   {@link parseItem} still accepts stored items that are `"lent"` without a loan.
  * - On success the item is validated by {@link ItemSchema}: names trimmed, unknown keys stripped, output frozen.
  * - Side effects: calls `ctx.ids.generate()` and `ctx.clock.now()` exactly once each, only after the input is valid.
  *   If the injected clock or ID generator returns an invalid value, `VALIDATION_FAILED` is returned after those calls.
@@ -201,7 +217,7 @@ const ItemWithoutUpdatedAtSchema = ItemSchema.unwrap().omit({
  * @param input - Item fields; see {@link CreateItemInput}.
  * @param ctx - Clock and ID source: {@link defaultContext} in apps, {@link fixedClock} + {@link sequentialIdGenerator} in tests.
  * @returns `ok(item)`, or `err` with code `VALIDATION_FAILED` (e.g. empty name, negative quantity,
- *   duplicate tagIds).
+ *   duplicate tagIds, `status: "lent"`).
  *
  * @example
  * ```ts
@@ -221,6 +237,7 @@ export function createItem(
   };
   const checked = parseWith(ItemInputSchema, candidate);
   if (!checked.ok) return checked;
+  if (candidate.status === "lent") return lentWithoutLoan();
   const id = asItemId(ctx.ids.generate());
   const now = ctx.clock.now();
   return parseWith(ItemSchema, {
