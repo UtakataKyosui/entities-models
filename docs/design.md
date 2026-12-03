@@ -7,9 +7,9 @@
 | パッケージ     | 責務                                                                                        |
 | -------------- | ------------------------------------------------------------------------------------------- |
 | `utils-core`   | Result・エラー・検証・共通スキーマ・時刻・ID・永続化・汎用リポジトリ                        |
-| `btsu`         | 持ち物のモデル、在庫・貸出操作、検索・ツリー、InventoryStore                                |
-| `huku`         | 服のモデル、作成・編集・絞り込み                                                            |
-| `kurashi`      | 定期タスクのモデル、Temporal による繰り返し計算、状態と履歴                                 |
+| `btsu`         | 持ち物とタグのモデル、在庫・貸出操作、検索・ツリー、InventoryStore                          |
+| `huku`         | 服のモデル、作成・編集・絞り込み、手放した記録、ブランド・カテゴリの選択候補                |
+| `kurashi`      | 定期タスクのモデル、Temporal による繰り返し計算、状態と履歴、期間内の予定の一覧             |
 | `shishutsu`    | 支出予定と資産のモデル、decimal.js による 10 進数金額の計算、購入状態と合計、購入時期の目安 |
 | `utils-effect` | 共通 Result と Effect v4 の相互変換、Effect による永続化                                    |
 
@@ -235,6 +235,8 @@ export type CreateItemInput = {
   // plus every other optional Item field, same types
 };
 export function createItem(input: CreateItemInput, ctx: OpContext): Result<Item>;
+// status "lent" is rejected with VALIDATION_FAILED (path ["status"]): a lent item needs an open Loan, so create it
+// as "active" and call lendItem. CreateItemInput["status"] is Exclude<ItemStatus, "lent">. parseItem still accepts "lent".
 // An input key whose value is undefined is treated as absent (falls back to the default), the same as omitting it.
 // The caller's fields are validated first; on failure → VALIDATION_FAILED without calling clock or ids.
 // Then id = asItemId(ctx.ids.generate()); createdAt = updatedAt = ctx.clock.now() (call now() once);
@@ -255,6 +257,10 @@ export function createCategory(input: { name: string; parentId?: CategoryId; des
 export function createLocation(input: { name: string; parentId?: LocationId; description?: string }, ctx: OpContext): Result<Location>;
 export function createTag(input: { name: string; color?: string }, ctx: OpContext): Result<Tag>;
 // Same rules as createItem: undefined = absent, input validated before clock/ids are called.
+export type TagPatch = { name?: string; color?: string | null };
+export function updateTag(tag: Tag, patch: TagPatch, ctx: OpContext): Result<Tag>;
+// A key absent from patch (or undefined) = keep; color: null = remove the colour. id and createdAt are kept.
+// The patched tag is validated before ctx.clock.now() is called; then updatedAt = now.
 
 // parse.ts
 export function parseWith<S extends z.ZodType>(schema: S, input: unknown): Result<z.infer<S>>;
