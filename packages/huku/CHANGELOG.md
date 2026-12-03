@@ -1,5 +1,11 @@
 # @utakatakyosui/huku
 
+## 0.1.2
+
+### Patch Changes
+
+- 5091542: Clarify validation, injected context, and when domain operations return changes for the caller to save.
+
 ## 0.1.1
 
 ### Patch Changes
