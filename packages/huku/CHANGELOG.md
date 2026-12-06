@@ -1,5 +1,13 @@
 # @utakatakyosui/huku
 
+## 0.2.1
+
+### Patch Changes
+
+- 2d2e104: Add a license section linking to the MIT license to the package README.
+- Updated dependencies [2d2e104]
+  - @utakatakyosui/utils-core@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes

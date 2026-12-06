@@ -1,5 +1,11 @@
 # @utakatakyosui/utils-core
 
+## 0.2.1
+
+### Patch Changes
+
+- 2d2e104: Add a license section linking to the MIT license to the package README.
+
 ## 0.2.0
 
 ### Minor Changes
