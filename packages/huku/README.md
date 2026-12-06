@@ -119,3 +119,7 @@ const { brands, categories } = suggestGarmentLabels(garments);
 手放した記録は、`disposal_reason` と `disposal_date` のような nullable な列に分けて保存できます。読み込み時は両方が `NULL` なら `disposal` を省略し、両方に値があれば `{ reason, date }` にまとめます。`date` 列が `Date` を返す設定なら `YYYY-MM-DD` 形式に変換してください。
 
 保存時は日時を列設定に合わせて変換し、任意列を消す場合は nullable な列に明示的に SQL `NULL` を書き込みます。`@utakatakyosui/huku/core` の `Repository<Garment, GarmentId>` を使う場合は、`save` を ID による upsert として実装し、列とモデルの変換をリポジトリに置けます。
+
+## ライセンス
+
+[MIT](https://github.com/UtakataKyosui/entities-models/blob/main/LICENSE)

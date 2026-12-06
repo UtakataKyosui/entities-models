@@ -104,4 +104,4 @@ occurrenceInstant(schedule, "2026-01-01"); // "2025-12-31T23:00:00.000Z"
 
 ## ライセンス
 
-MIT
+[MIT](https://github.com/UtakataKyosui/entities-models/blob/main/LICENSE)

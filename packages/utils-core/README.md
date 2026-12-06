@@ -42,3 +42,7 @@ const quantity = parseWith(QuantitySchema, " 8 "); // Result<number>
 ```
 
 非同期のスキーマには `await parseWithAsync(schema, input)` を使います。組み込みのエンティティスキーマも Standard Schema v1 を受け付けるツールに渡せます。
+
+## ライセンス
+
+[MIT](https://github.com/UtakataKyosui/entities-models/blob/main/LICENSE)
