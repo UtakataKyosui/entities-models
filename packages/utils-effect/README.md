@@ -44,3 +44,7 @@ console.log(await Effect.runPromise(saved));
 ```
 
 `persistEffect` は Effect を実行したときに送信します。作成・送信・レスポンス検証の失敗は Effect のエラーチャネルに入ります。`toEffectResult` と `fromEffectResult` で `effect/Result` とも相互変換できます。
+
+## ライセンス
+
+[MIT](https://github.com/UtakataKyosui/entities-models/blob/main/LICENSE)

@@ -247,4 +247,4 @@ const suggestions = suggestPurchaseMonthsFromAssets(plans, assets, "2026-11");
 
 ## ライセンス
 
-MIT
+[MIT](https://github.com/UtakataKyosui/entities-models/blob/main/LICENSE)
