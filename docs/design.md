@@ -272,6 +272,20 @@ export const parseItem: (input: unknown) => Result<Item>;  // likewise parseCate
 
 Loans and movements are created only by core/stock. They have no public factory.
 
+### Valibot schemas
+
+Each package exposes the Valibot versions of its public schemas at `<package>/valibot` (`valibot` is an optional peer dependency; the main entry points never import it). The factories (`createX`, `updateX`) and `parseX` keep validating with the Zod schemas; the Valibot schemas are for validating untrusted data with `parseWith` / `parseWithAsync` or any Standard Schema v1 consumer.
+
+Each Valibot schema must match its Zod counterpart on accepted input, parsed output and output type (a type-level equality test per schema), including these points:
+
+- IDs are branded with the same types as the Zod ones (`ItemId`, …), not Valibot's own `Brand`.
+- `readonly()` in Valibot is type-only, so the schemas freeze their output through `frozen()` from `@utakatakyosui/utils-core/valibot`.
+- `TimestampSchema` and `IsoDateSchema` use a pattern plus a round-trip through `Date`, because Valibot's `isoTimestamp` / `isoDate` accept other fractional-second lengths, offsets and impossible dates.
+- Numbers use `finite()` / `safeInteger()` to reject `Infinity` and unsafe integers like Zod does.
+- Cross-field rules keep the Zod issue paths through `forward(check(...))`.
+
+The `issues` in `details` are Valibot's own when a Valibot schema is used; they are not translated to Zod's shape.
+
 ---
 
 ## 3. core package

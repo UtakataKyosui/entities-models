@@ -394,6 +394,19 @@ const bt = result.ok ? Result.succeed(result.value) : Result.fail(result.error);
 - **`filterItems` の `categoryIds` は完全一致です。** サブカテゴリを含めるなら `getDescendantIds` で展開してから渡します（上の例を参照）。
 - **実行時に凍結されるのは一部のオブジェクトだけです。** 型はすべて readonly です。スキーマ / `createXxx` / `parseXxx` / `updateItem` の出力は zod の `.readonly()` により `Object.freeze` されており、変更すると strict mode では例外になります。一方、在庫操作（`restock` など）が返す `item` / `movement` や、リポジトリが返すコピーは凍結されていないことがあります。実行時の凍結を前提にせず、型の readonly に従ってください。
 
+## Valibot で使う
+
+`@utakatakyosui/btsu/valibot` に、このパッケージの公開スキーマの Valibot 版（`ItemSchema`・`CategorySchema`・`LocationSchema`・`TagSchema`・`LoanSchema`・`StockMovementSchema` と各 ID スキーマ）があります。Zod 版と同じ入力を受け付け、同じ出力型（ブランド型を含む）を返し、出力を凍結します。`parseWith` に渡すと `Result` で検証できます。
+
+```ts
+import { parseWith } from "@utakatakyosui/utils-core";
+import { ItemSchema } from "@utakatakyosui/btsu/valibot";
+
+const item = parseWith(ItemSchema, JSON.parse(stored));
+```
+
+`valibot`（`^1.5.0`）は任意の peer dependency です。使う場合だけインストールしてください。Zod 版のスキーマと関数は従来どおり使えます。
+
 ## ライセンス
 
 [MIT](https://github.com/UtakataKyosui/entities-models/blob/main/LICENSE)

@@ -53,6 +53,7 @@ API や DB と項目名・型が異なる場合は、アプリ側の境界で変
 - [huku のエンティティ定義と連携](packages/huku/README.md#エンティティ定義と既存スキーマの連携)
 - [shishutsu のエンティティ定義と連携](packages/shishutsu/README.md#エンティティ定義と既存スキーマの連携)
 - [utils-core で Valibot などのスキーマを使う](packages/utils-core/README.md#valibot-などのスキーマで検証する)
+- 各パッケージの `/valibot` エントリに Valibot 版のスキーマがあります（`valibot` は任意の peer dependency）。
 
 ## 移行
 
