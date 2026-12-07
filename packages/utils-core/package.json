@@ -1,6 +1,6 @@
 {
   "name": "@utakatakyosui/utils-core",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Shared results, validation, clocks, IDs, and persistence utilities",
   "keywords": [
     "result",

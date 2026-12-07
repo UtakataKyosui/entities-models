@@ -1,6 +1,6 @@
 {
   "name": "@utakatakyosui/huku",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Garment models, Zod schemas, and domain logic for wardrobe management",
   "keywords": [
     "clothing",

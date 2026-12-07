@@ -1,5 +1,12 @@
 # @utakatakyosui/utils-effect
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies [dcb622e]
+  - @utakatakyosui/utils-core@0.3.0
+
 ## 0.1.2
 
 ### Patch Changes
