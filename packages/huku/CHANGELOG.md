@@ -1,5 +1,16 @@
 # @utakatakyosui/huku
 
+## 0.3.0
+
+### Minor Changes
+
+- dcb622e: Add Valibot versions of the entity schemas under a new `/valibot` entry point in each package (`@utakatakyosui/utils-core/valibot`, `@utakatakyosui/btsu/valibot`, and so on). They accept and reject the same input as the Zod schemas, produce the same output types, and freeze their output. `valibot` is an optional peer dependency, so Zod-only users are unaffected.
+
+### Patch Changes
+
+- Updated dependencies [dcb622e]
+  - @utakatakyosui/utils-core@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@utakatakyosui/utils-effect",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Shared Effect v4 adapters for domain results and persistence",
   "keywords": [
     "inventory",

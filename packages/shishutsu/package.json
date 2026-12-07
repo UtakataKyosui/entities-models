@@ -1,6 +1,6 @@
 {
   "name": "@utakatakyosui/shishutsu",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Planned expense and asset models, Zod schemas, and decimal-safe budgeting logic",
   "keywords": [
     "expense",
