@@ -236,6 +236,10 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      valibot:
+        specifier: 1.5.0
+        version: 1.5.0(typescript@7.0.2)
 
   packages/huku:
     dependencies:
@@ -249,6 +253,9 @@ importers:
       '@utakatakyosui/btsu':
         specifier: workspace:^
         version: link:../btsu
+      valibot:
+        specifier: 1.5.0
+        version: 1.5.0(typescript@7.0.2)
 
   packages/kurashi:
     dependencies:
@@ -258,6 +265,10 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      valibot:
+        specifier: 1.5.0
+        version: 1.5.0(typescript@7.0.2)
 
   packages/shishutsu:
     dependencies:
@@ -270,12 +281,20 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      valibot:
+        specifier: 1.5.0
+        version: 1.5.0(typescript@7.0.2)
 
   packages/utils-core:
     dependencies:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      valibot:
+        specifier: 1.5.0
+        version: 1.5.0(typescript@7.0.2)
 
   packages/utils-effect:
     dependencies:

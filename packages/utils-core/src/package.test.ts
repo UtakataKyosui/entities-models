@@ -37,6 +37,7 @@ test("published shared and domain entry points work without btsu installed", () 
       ...manifest.dependencies,
       ...manifest.peerDependencies,
     })) {
+      if (manifest.peerDependenciesMeta?.[dependency]?.optional) continue;
       if (dependency.startsWith("@utakatakyosui/")) {
         install(
           dependency,

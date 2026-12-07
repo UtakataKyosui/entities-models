@@ -12,6 +12,11 @@ function canonical(value: Decimal): string {
   return value.toFixed();
 }
 
+/** Internal: canonical form of an already-validated decimal string (shared with the Valibot schemas). */
+export function canonicalDecimalAmount(value: string): string {
+  return canonical(new D(value));
+}
+
 /**
  * Validates a non-negative decimal string and returns its canonical form.
  *

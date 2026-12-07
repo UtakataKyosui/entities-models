@@ -102,6 +102,19 @@ occurrenceInstant(schedule, "2026-01-01"); // "2025-12-31T23:00:00.000Z"
 
 通知・バックグラウンド実行・休日・祝日の調整・完了日基準の間隔・RRULE の読み込みは含みません。
 
+## Valibot で使う
+
+`@utakatakyosui/kurashi/valibot` に、このパッケージの公開スキーマの Valibot 版（`TaskSchema`・`TaskRecordSchema`・`ScheduleSchema`・`RecurrenceSchema` など）があります。Zod 版と同じ入力を受け付け、同じ出力型（ブランド型を含む）を返し、出力を凍結します。`parseWith` に渡すと `Result` で検証できます。
+
+```ts
+import { parseWith } from "@utakatakyosui/utils-core";
+import { TaskSchema } from "@utakatakyosui/kurashi/valibot";
+
+const task = parseWith(TaskSchema, JSON.parse(stored));
+```
+
+`valibot`（`^1.5.0`）は任意の peer dependency です。使う場合だけインストールしてください。Zod 版のスキーマと関数は従来どおり使えます。
+
 ## ライセンス
 
 [MIT](https://github.com/UtakataKyosui/entities-models/blob/main/LICENSE)

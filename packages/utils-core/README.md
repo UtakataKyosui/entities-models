@@ -43,6 +43,19 @@ const quantity = parseWith(QuantitySchema, " 8 "); // Result<number>
 
 非同期のスキーマには `await parseWithAsync(schema, input)` を使います。組み込みのエンティティスキーマも Standard Schema v1 を受け付けるツールに渡せます。
 
+## Valibot 版のスキーマ
+
+`@utakatakyosui/utils-core/valibot` に `TimestampSchema`・`IsoDateSchema`・`CurrencyCodeSchema`・`MoneySchema`・`AttributeValueSchema`・`AttributesSchema` の Valibot 版があります。Zod 版と同じ入力を受け付け、同じ出力型を返します。Valibot の `readonly()` は型だけを変えるため、実行時に出力を凍結する `frozen(schema)` も公開しています。
+
+```ts
+import { parseWith } from "@utakatakyosui/utils-core";
+import { MoneySchema } from "@utakatakyosui/utils-core/valibot";
+
+const price = parseWith(MoneySchema, { amount: 1500, currency: "JPY" });
+```
+
+`valibot`（`^1.5.0`）は任意の peer dependency です。使う場合だけインストールしてください。
+
 ## ライセンス
 
 [MIT](https://github.com/UtakataKyosui/entities-models/blob/main/LICENSE)

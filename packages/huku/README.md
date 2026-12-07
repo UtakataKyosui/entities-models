@@ -120,6 +120,19 @@ const { brands, categories } = suggestGarmentLabels(garments);
 
 保存時は日時を列設定に合わせて変換し、任意列を消す場合は nullable な列に明示的に SQL `NULL` を書き込みます。`@utakatakyosui/huku/core` の `Repository<Garment, GarmentId>` を使う場合は、`save` を ID による upsert として実装し、列とモデルの変換をリポジトリに置けます。
 
+## Valibot で使う
+
+`@utakatakyosui/huku/valibot` に、このパッケージの公開スキーマの Valibot 版（`GarmentSchema`・`DisposalRecordSchema` など）があります。Zod 版と同じ入力を受け付け、同じ出力型（ブランド型を含む）を返し、出力を凍結します。`parseWith` に渡すと `Result` で検証できます。
+
+```ts
+import { parseWith } from "@utakatakyosui/utils-core";
+import { GarmentSchema } from "@utakatakyosui/huku/valibot";
+
+const garment = parseWith(GarmentSchema, JSON.parse(stored));
+```
+
+`valibot`（`^1.5.0`）は任意の peer dependency です。使う場合だけインストールしてください。Zod 版のスキーマと関数は従来どおり使えます。
+
 ## ライセンス
 
 [MIT](https://github.com/UtakataKyosui/entities-models/blob/main/LICENSE)

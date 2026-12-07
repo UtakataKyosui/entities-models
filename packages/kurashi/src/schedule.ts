@@ -31,7 +31,7 @@ export const RecurrenceSchema = z.discriminatedUnion("frequency", [
 ]);
 export type Recurrence = z.infer<typeof RecurrenceSchema>;
 
-function validZone(zone: string): boolean {
+export function validZone(zone: string): boolean {
   try {
     Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(zone);
     return true;

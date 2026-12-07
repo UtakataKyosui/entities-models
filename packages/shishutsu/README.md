@@ -245,6 +245,19 @@ const suggestions = suggestPurchaseMonthsFromAssets(plans, assets, "2026-11");
 
 保存時は任意列を消す場合に nullable な列へ明示的に SQL `NULL` を書き込みます。`@utakatakyosui/shishutsu/core` の `Repository<ExpensePlan, ExpensePlanId>` を使う場合は、`save` を ID による upsert として実装し、列とモデルの変換をリポジトリに置けます。
 
+## Valibot で使う
+
+`@utakatakyosui/shishutsu/valibot` に、このパッケージの公開スキーマの Valibot 版（`ExpensePlanSchema`・`AssetSchema`・`DecimalMoneySchema`・`AvailableFundsSchema` など）があります。Zod 版と同じ入力を受け付け、同じ出力型（ブランド型を含む）を返し、出力を凍結します。`parseWith` に渡すと `Result` で検証できます。
+
+```ts
+import { parseWith } from "@utakatakyosui/utils-core";
+import { ExpensePlanSchema } from "@utakatakyosui/shishutsu/valibot";
+
+const plan = parseWith(ExpensePlanSchema, JSON.parse(stored));
+```
+
+`valibot`（`^1.5.0`）は任意の peer dependency です。使う場合だけインストールしてください。Zod 版のスキーマと関数は従来どおり使えます。
+
 ## ライセンス
 
 [MIT](https://github.com/UtakataKyosui/entities-models/blob/main/LICENSE)
