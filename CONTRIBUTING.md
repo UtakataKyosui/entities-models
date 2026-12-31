@@ -55,11 +55,11 @@ gh actions-lock
 
 Changeset では変更したパッケージを選びます。公開ジョブは Changesets の公開プランに含まれるバージョンをパックして公開します。version PR には更新後のロックファイルも含まれます。
 
-公開は npm の [Trusted Publishing](https://docs.npmjs.com/trusted-publishers)（OIDC）を優先します。初回公開には GitHub の `npm` Environment に設定した `NPM_TOKEN` を利用できます。
+公開は npm の [Trusted Publishing](https://docs.npmjs.com/trusted-publishers)（OIDC）だけで行います。ワークフローは npm のトークンを使いません。
 
 ### 初回セットアップ
 
-Trusted Publishing は公開済みのパッケージごとに npmjs.com で設定します。`npm` Environment に対象パッケージの作成・公開権限を持つ `NPM_TOKEN` がある場合は、version PR のマージで初回公開できます。手動で初回公開する場合も、version PR を先にマージします。
+Trusted Publishing は公開済みのパッケージごとに npmjs.com で設定します。新しいパッケージは CI から初回公開できないため、version PR をマージしたあとに手元で初回公開してから設定します。
 
 1. npm にログインする（`npm login`）。
 2. ローカルで初回公開する。
@@ -82,7 +82,9 @@ Trusted Publishing は公開済みのパッケージごとに npmjs.com で設�
    - Repository: `entities-models`
    - Workflow filename: `publish.yml`
    - Environment name: `npm`
-   - Allowed actions: `npm publish` を許可する
+   - Allowed actions: `npm publish` を許可する（初期設定では `npm stage publish` だけが許可される）
+
+   新しい設定は、2 日以内に最初の公開が成功しないと失効します。次のバージョンを公開する直前に設定してください。失効した設定は削除して作り直します。
 4. GitHub リポジトリの Settings → Environments で Environment `npm` を作成する（publish ジョブが使う）。必要なら Deployment branches を `main` に制限する。
 5. GitHub リポジトリの Settings → Actions → General で「Allow GitHub Actions to create and approve pull requests」を有効にする。
 6. リポジトリ変数 `NPM_PUBLISH` を `true` に設定する（`gh variable set NPM_PUBLISH --body true`）。未設定の間、ワークフローは version PR の作成だけを行い、公開はしない。
